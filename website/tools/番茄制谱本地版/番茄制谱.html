@@ -669,6 +669,18 @@ td {
 #__midiChooser .hd{font-weight:700;margin:8px 0 2px;color:#000}
 #__midiChooser .btns{text-align:right;margin-top:12px}
 #__midiChooser .btns input{margin-left:6px}
+#__cloudMask{position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147482000;background:rgba(0,0,0,.5)}
+#__cloudDlg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:560px;max-height:88vh;display:flex;flex-direction:column;background:#eee;border:1px solid #666;border-radius:5px;box-shadow:2px 2px 2px rgba(0,0,0,.4);font:13px/1.7 "Microsoft YaHei",sans-serif;color:#222;overflow:hidden;z-index:2147482001}
+#__cloudDlg .t{height:30px;line-height:30px;padding:0 8px;background:#595959;color:#fff;border-bottom:1px solid #666;font-weight:400;cursor:default}
+#__cloudDlg .b{padding:10px;overflow:auto}
+#__cloudDlg .step{margin-bottom:9px;padding-bottom:7px;border-bottom:1px dashed #bbb}
+#__cloudDlg .step:last-child{border-bottom:0}
+#__cloudDlg .hint{color:#555;font-size:12px;line-height:1.6}
+#__cloudDlg .f{display:flex;gap:8px;justify-content:flex-end;padding:0 10px 10px}
+#__cbDrop{border:1px dashed #999;background:#f7f7f7;padding:12px;text-align:center;color:#666;margin-top:6px;cursor:pointer}
+#__cbDrop.on{background:#ffeccc;border-color:#e08a00;color:#333}
+#__cbOut{margin-top:8px;max-height:170px;overflow:auto;background:#fff;border:1px solid #999;padding:6px;font:12px/1.65 Consolas,monospace;display:none;white-space:pre}
+#__cloudDlg code{background:#e2e2e2;padding:0 3px}
 </style>
 </head>
   <body>
@@ -784,6 +796,8 @@ td {
               <li id="menuOpenFile" onClick="__openJpsFile();"><i>Ctrl+O</i>打开...</li>
               <li id="menuSave" onClick="__saveJpsFile();"><i>Ctrl+S</i>保存</li>
               <li id="menuSaveAs" onClick="__saveJpsFileAs();"><i>Shift+Ctrl+S</i>另存为...</li>
+              <li class="line"></li>
+              <li id="menuCloudBackup" onClick="__cloudBackup();hideMenu();">云端备份（导出账号内曲谱）...</li>
               <li class="line"></li>
               <li onClick="showWin('系统示例文档','./Zhipu-exampleList.html');">
                 从示例谱库中打开...
@@ -908,6 +922,7 @@ td {
     </div>
   
 <script>
+window.__CLOUD_SCRIPT_TEXT = "(function () {\n  if (window.__FQ_BACKUP && window.__FQ_BACKUP.__open) { window.__FQ_BACKUP.show(); return }\n\n  var CFG = {\n    delay: 1200,\n    keyDone: '__fq_backup_done_v1',\n    tag: '[服务器爬取]'\n  };\n\n  var state = { running: false, stop: false, failed: [], folders: [] };\n\n  function log(s) { try { console.log(CFG.tag + ' ' + s) } catch (e) {} }\n\n  var box = document.createElement('div');\n  box.id = '__fqCloudBox';\n  box.style.cssText = 'position:fixed;right:14px;bottom:14px;width:340px;z-index:2147483000;font:12px/1.7 \"Microsoft YaHei\",sans-serif;color:#eee;background:#595959;border:1px solid #2c2c2c;border-radius:5px;box-shadow:2px 2px 2px rgba(0,0,0,.4);display:none;';\n  box.innerHTML =\n    '<div style=\"height:28px;line-height:28px;background:#4d4d4d;padding:0 8px;border-bottom:1px solid #2c2c2c;border-radius:4px 4px 0 0;\">' +\n    '<span>服务器爬取 · 导出账号内曲谱</span><span id=\"__fqClose\" style=\"float:right;cursor:pointer;padding:0 4px;\">✕</span></div>' +\n    '<div style=\"padding:8px 10px 10px;\">' +\n    '<div id=\"__fqStat\" style=\"margin-bottom:6px;color:#ddd;\">就绪。将把当前账号内的全部曲谱收集成一个数据文件。</div>' +\n    '<div style=\"height:6px;background:#3a3a3a;border-radius:3px;overflow:hidden;margin-bottom:8px;\">' +\n    '<div id=\"__fqBar\" style=\"height:100%;width:0;background:#ff9c00;transition:width .2s;\"></div></div>' +\n    '<div style=\"text-align:right;\">' +\n    '<input type=\"button\" id=\"__fqRun\" value=\"开始导出\" style=\"margin-right:6px;\">' +\n    '<input type=\"button\" id=\"__fqStop\" value=\"停止\" disabled>' +\n    '</div></div>';\n  document.body.appendChild(box);\n\n  var $stat = box.querySelector('#__fqStat');\n  var $bar = box.querySelector('#__fqBar');\n  var $run = box.querySelector('#__fqRun');\n  var $stop = box.querySelector('#__fqStop');\n\n  function setStat(t) { $stat.innerHTML = t; }\n  function setBar(p) { $bar.style.width = Math.max(0, Math.min(100, p * 100)) + '%'; }\n\n  box.querySelector('#__fqClose').onclick = function () { box.style.display = 'none' };\n  $run.onclick = function () { run() };\n  $stop.onclick = function () { state.stop = true; setStat('正在停止…'); };\n\n  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms) }) }\n  function isLoginError(t) { return /未登录|登录已超时|请重新登录/.test(t) }\n\n  function parseList(html) {\n    var out = []\n    try {\n      var doc = new DOMParser().parseFromString(html, 'text/html')\n      var nodes = doc.querySelectorAll('[data-id]')\n      for (var i = 0; i < nodes.length; i++) {\n        var el = nodes[i]\n        var id = el.getAttribute('data-id')\n        if (!id) { var m = (el.id || '').match(/(\\d+)$/); id = m ? m[1] : '' }\n        if (!id) continue\n        var nameEl = el.querySelector('.name')\n        var name = (nameEl ? nameEl.textContent : el.textContent) || ''\n        name = name.replace(/\\s+/g, ' ').trim()\n        out.push({ id: String(id), name: name })\n      }\n    } catch (e) { log('解析列表失败: ' + e.message) }\n    return out\n  }\n\n  async function api(path) {\n    var r = await fetch(location.origin + path, {\n      credentials: 'same-origin',\n      headers: { 'X-Requested-With': 'XMLHttpRequest' }\n    })\n    var t = await r.text()\n    if (isLoginError(t)) throw new Error('LOGIN')\n    return t\n  }\n\n  async function getFile(id) {\n    var t = await api('/zhipu-getFile?id=' + encodeURIComponent(id))\n    var data\n    try { data = JSON.parse(t) } catch (e) { throw new Error('返回不是 JSON: ' + t.slice(0, 80)) }\n    if (!data || typeof data !== 'object') throw new Error('返回格式异常')\n    return {\n      name: data.name || ('文件' + id),\n      code: String(data.code == null ? '' : data.code).replace(/&hh&/g, '\\n'),\n      customCode: data.custom_code || '',\n      pageConfig: data.page_config || ''\n    }\n  }\n\n  function downloadText(text, filename) {\n    var blob = new Blob([text], { type: 'application/json;charset=utf-8' })\n    var url = URL.createObjectURL(blob)\n    var a = document.createElement('a')\n    a.href = url\n    a.download = filename\n    document.body.appendChild(a)\n    a.click()\n    setTimeout(function () { URL.revokeObjectURL(url); a.remove() }, 4000)\n  }\n\n  async function run() {\n    if (state.running) return\n    state.running = true\n    state.stop = false\n    state.failed = []\n    $run.disabled = true\n    $stop.disabled = false\n\n    try {\n      setStat('正在读取文件夹列表…')\n      var folderHtml = await api('/Zhipu-folderList')\n      state.folders = parseList(folderHtml)\n\n      var fids = [{ id: '0', name: '根目录' }]\n      for (var i = 0; i < state.folders.length; i++) {\n        if (state.folders[i].id !== '0') fids.push(state.folders[i])\n      }\n\n      var jobs = []\n      for (var f = 0; f < fids.length; f++) {\n        setStat('正在读取「' + fids[f].name + '」的曲谱列表…')\n        var html = await api('/Zhipu-fileList?fid=' + encodeURIComponent(fids[f].id))\n        var list = parseList(html)\n        for (var g = 0; g < list.length; g++) jobs.push({ id: list[g].id, name: list[g].name, folder: fids[f] })\n        await sleep(400)\n        if (state.stop) break\n      }\n\n      if (!jobs.length) { setStat('没有找到任何曲谱。可能未登录，或账号内确实为空。'); finish(); return }\n\n      setStat('共 ' + jobs.length + ' 份，开始逐份读取…')\n      var items = []\n      var fail = 0\n\n      for (var n = 0; n < jobs.length; n++) {\n        if (state.stop) break\n        var job = jobs[n]\n        setBar(n / jobs.length)\n        setStat('(' + (n + 1) + '/' + jobs.length + ') ' + job.name)\n        var got = null, err = null\n        for (var tryi = 0; tryi < 2; tryi++) {\n          try { got = await getFile(job.id); break } catch (e) {\n            err = e\n            if (e.message === 'LOGIN') break\n            await sleep(900)\n          }\n        }\n        if (!got) {\n          fail++\n          state.failed.push({ id: job.id, name: job.name, folder: job.folder.name, why: err && err.message === 'LOGIN' ? '登录已失效' : (err && err.message) })\n          if (err && err.message === 'LOGIN') { setStat('登录已失效，请重新登录后再试。'); break }\n          await sleep(CFG.delay)\n          continue\n        }\n        items.push({\n          folder: job.folder.name,\n          name: got.name,\n          id: job.id,\n          code: got.code,\n          custom_code: got.customCode,\n          page_config: got.pageConfig\n        })\n        await sleep(CFG.delay)\n      }\n\n      setBar(1)\n      if (!items.length) { setStat('没有读取到任何曲谱。'); finish(); return }\n\n      var now = new Date()\n      var payload = {\n        app: 'fanqie-local-backup',\n        version: 1,\n        exportedAt: now.toISOString(),\n        total: items.length,\n        failed: state.failed.length,\n        items: items,\n        errors: state.failed\n      }\n      var json = JSON.stringify(payload)\n      downloadText(json, '服务器爬取.json')\n      window.__FQ_BACKUP.lastJson = json\n\n      setStat('完成：' + items.length + ' 份' + (fail ? '，失败 ' + fail + ' 份' : '') +\n        '。<br>已下载 <b>服务器爬取.json</b>，把它拖进本地版即可。')\n      log('完成 ' + items.length + ' 份，失败 ' + fail)\n    } catch (e) {\n      if (e.message === 'LOGIN') setStat('未登录或登录已过期，请先在番茄简谱网页版登录。')\n      else setStat('出错：' + e.message)\n      log('错误 ' + e.message)\n    }\n    finish()\n  }\n\n  function finish() {\n    state.running = false\n    $run.disabled = false\n    $stop.disabled = true\n  }\n\n  window.__FQ_BACKUP = {\n    __open: true,\n    show: function () { box.style.display = 'block' },\n    hide: function () { box.style.display = 'none' },\n    run: run,\n    config: CFG,\n    __parseList: parseList,\n    getLastJson: function () { return window.__FQ_BACKUP.lastJson }\n  }\n\n  box.style.display = 'block'\n  log('已就绪')\n})();"
 var urlExampleId = 0
 window.openFanqieRendererReady = new Promise(function (resolve) { window.resolveOpenFanqieRenderer = resolve })
 window.openFanqieExporterReady = new Promise(function (resolve) { window.resolveOpenFanqieExporter = resolve })
@@ -5674,6 +5689,15 @@ window.ED = {
     return 1 - s / notes.length
   }
 
+  function partKind(name) {
+    var s = String(name || '')
+    if (!s) return ''
+    if (/drum|perc|percussion|kit|鼓|打击|打擊|ドラム/i.test(s)) return 'drum'
+    if (/piano|grand|upright|keys|keyboard|pf\b|rhodes|clav|钢琴|鋼琴|鍵盤|键盘|ピアノ/i.test(s)) return 'piano'
+    if (/melody|vocal|voice|lead|solo|choir|vox|歌|唱|人声|人聲|旋律|主旋律|ボーカル/i.test(s)) return 'melody'
+    return ''
+  }
+
   function buildParts(mid, notes) {
     var map = {}, order = []
     var prefix = mid.source === 'mxl' ? '声部 ' : '通道 '
@@ -5681,30 +5705,36 @@ window.ED = {
       var label = ''
       tr.notes.forEach(function (n) {
         if (mid.source !== 'mxl' && n.ch === 9) return
-        if (!map[n.ch]) { map[n.ch] = { id: 'ch' + n.ch, ch: n.ch, notes: [], label: '' }; order.push(n.ch) }
+        if (!map[n.ch]) { map[n.ch] = { id: 'ch' + n.ch, ch: n.ch, notes: [], label: '', name: '' }; order.push(n.ch) }
         if (!map[n.ch].label && tr.name) {
           map[n.ch].label = prefix + order.length + (tr.name ? '「' + tr.name + '」' : '')
         }
+        if (!map[n.ch].name && tr.name) map[n.ch].name = tr.name
         map[n.ch].notes.push(n)
       })
     })
     order.sort(function (a, b) { return a - b })
     var parts = order.map(function (ch) {
       var p = map[ch]
-      return { id: p.id, ch: p.ch, notes: p.notes, label: p.label || (prefix + (order.indexOf(ch) + 1)) }
+      return { id: p.id, ch: p.ch, notes: p.notes, name: p.name || '', label: p.label || (prefix + (order.indexOf(ch) + 1)) }
     })
-    if (parts.length >= 2) return parts
+    if (parts.length >= 2) return tagKinds(parts)
 
     var minNotes = Math.max(6, Math.round(notes.length * 0.03))
     var byTrack = []
     mid.tracks.forEach(function (tr, ti) {
       var nn = tr.notes.filter(function (n) { return mid.source === 'mxl' || n.ch !== 9 })
       if (nn.length >= minNotes) {
-        byTrack.push({ id: 'tr' + ti, ch: (nn[0] || {}).ch, notes: nn, label: '轨道 ' + (ti + 1) + (tr.name ? '「' + tr.name + '」' : '') })
+        byTrack.push({ id: 'tr' + ti, ch: (nn[0] || {}).ch, notes: nn, name: tr.name || '', label: '轨道 ' + (ti + 1) + (tr.name ? '「' + tr.name + '」' : '') })
       }
     })
-    if (byTrack.length >= 2) return byTrack
-    return parts.length ? parts : [{ id: 'all', ch: -1, notes: notes, label: '全部音轨' }]
+    if (byTrack.length >= 2) return tagKinds(byTrack)
+    return tagKinds(parts.length ? parts : [{ id: 'all', ch: -1, notes: notes, name: '', label: '全部音轨' }])
+  }
+
+  function tagKinds(parts) {
+    parts.forEach(function (p) { p.kind = partKind(p.name) })
+    return parts
   }
 
   /* ---------------- 歌词 ---------------- */
@@ -5827,7 +5857,11 @@ window.ED = {
       warnings.push('检测到较多三连音，已按最接近的十六分音符量化')
     }
     if (parts.length >= 2) {
-      warnings.push('可拆成 ' + parts.length + ' 个声部，转换时可选单旋律 / 多声部 / 双声部 / 保留和声')
+      warnings.push('可拆成 ' + parts.length + ' 个声部，可以全部转换，也可以只取钢琴 / 主旋律（其余忽略）')
+    }
+    var pianoParts = parts.filter(function (p) { return p.kind === 'piano' })
+    if (pianoParts.length) {
+      warnings.push('检测到钢琴轨：' + pianoParts.map(function (p) { return p.label }).join('、') + '，转换时可以只取它')
     }
     if (mid.source === 'mxl' && mid.stats) {
       var st = mid.stats
@@ -5853,6 +5887,8 @@ window.ED = {
         return {
           id: p.id,
           label: p.label,
+          name: p.name || '',
+          kind: p.kind || '',
           count: p.notes.length,
           avgPitch: Math.round(p.notes.reduce(function (a, n) { return a + n.pitch }, 0) / p.notes.length),
           chordness: +chordness(p.notes).toFixed(2),
@@ -5896,6 +5932,15 @@ window.ED = {
 
     /* 分组 */
     var parts = buildParts(mid, notes)
+    var drumNote = ''
+    if (!(opts.partIds && opts.partIds.length)) {
+      /* 全部轨道：名字写明是打击乐的轨不参与（鼓点不是乐音），用户手动勾选时则尊重其选择 */
+      var kept = parts.filter(function (p) { return p.kind !== 'drum' })
+      if (kept.length && kept.length < parts.length) {
+        drumNote = '已忽略 ' + (parts.length - kept.length) + ' 条打击乐轨（鼓点没有音高，转出来是噪音）'
+        parts = kept
+      }
+    }
     if (opts.partIds && opts.partIds.length) {
       var wanted = {}
       opts.partIds.forEach(function (id) { wanted[String(id)] = 1 })
@@ -5973,6 +6018,7 @@ window.ED = {
     var tempoText = ''
     var warnings = []
     if (duetNote) warnings.push(duetNote)
+    if (drumNote) warnings.push(drumNote)
     if (meterInfo.changes > 0) {
       warnings.push('拍号中途变化（' + meterInfo.kinds.join(' → ') + '），全曲统一按 ' + num + '/' + den + ' 排版')
     }
@@ -6459,6 +6505,373 @@ window.ED = {
 </script>
 <script>
 (function () {
+  if (window.__cloudBackup) return
+
+  var S = { items: [], kind: '', fileName: '', ready: false, busy: false, root: null, rootName: '' }
+  var OUT_DIR = '服务器爬取'
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  }
+  function fmtSize(n) {
+    if (n < 1024) return n + ' B'
+    if (n < 1048576) return (n / 1024).toFixed(1) + ' KB'
+    return (n / 1048576).toFixed(2) + ' MB'
+  }
+  function safeName(s) {
+    return String(s == null ? '' : s).replace(/[\\/:*?"<>|\r\n\t]/g, '_').replace(/^\.+/, '_').slice(0, 120) || '未命名'
+  }
+
+  /* ---------------- zip 解包（仅用于兼容旧的备份包） ---------------- */
+  async function unzip(u8) {
+    var dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength)
+    var eocd = -1
+    for (var i = u8.length - 22; i >= 0 && i > u8.length - 66000; i--) {
+      if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break }
+    }
+    if (eocd < 0) throw new Error('不是有效的 zip 文件')
+    var count = dv.getUint16(eocd + 10, true)
+    var p = dv.getUint32(eocd + 16, true)
+    var out = []
+    for (var k = 0; k < count; k++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) break
+      var method = dv.getUint16(p + 10, true)
+      var csize = dv.getUint32(p + 20, true)
+      var nlen = dv.getUint16(p + 28, true)
+      var elen = dv.getUint16(p + 30, true)
+      var clen = dv.getUint16(p + 32, true)
+      var lho = dv.getUint32(p + 42, true)
+      var name = new TextDecoder('utf-8').decode(u8.subarray(p + 46, p + 46 + nlen))
+      p += 46 + nlen + elen + clen
+      if (!name || /\/$/.test(name)) continue
+      var lnlen = dv.getUint16(lho + 26, true)
+      var lelen = dv.getUint16(lho + 28, true)
+      var start = lho + 30 + lnlen + lelen
+      var raw = u8.subarray(start, start + csize)
+      var data
+      if (method === 0 || csize === 0) data = raw
+      else if (method === 8) {
+        if (typeof DecompressionStream === 'undefined') throw new Error('当前浏览器不支持解压该 zip')
+        var ds = new DecompressionStream('deflate-raw')
+        var buf = await new Response(new Blob([raw]).stream().pipeThrough(ds)).arrayBuffer()
+        data = new Uint8Array(buf)
+      } else throw new Error('zip 使用了不支持的压缩方式（' + method + '）')
+      out.push({ name: name.replace(/\\/g, '/'), data: data })
+    }
+    return out
+  }
+
+  /* ---------------- IndexedDB 记住上次的文件夹 ---------------- */
+  function idbOpen() {
+    return new Promise(function (res, rej) {
+      var r = indexedDB.open('fanqie-cloud-backup', 1)
+      r.onupgradeneeded = function () { r.result.createObjectStore('kv') }
+      r.onsuccess = function () { res(r.result) }
+      r.onerror = function () { rej(r.error) }
+    })
+  }
+  async function idbGet(k) {
+    try {
+      var d = await idbOpen()
+      return await new Promise(function (res, rej) {
+        var q = d.transaction('kv', 'readonly').objectStore('kv').get(k)
+        q.onsuccess = function () { res(q.result) }
+        q.onerror = function () { rej(q.error) }
+      })
+    } catch (e) { return null }
+  }
+  async function idbSet(k, v) {
+    try {
+      var d = await idbOpen()
+      await new Promise(function (res, rej) {
+        var q = d.transaction('kv', 'readwrite').objectStore('kv').put(v, k)
+        q.onsuccess = function () { res() }
+        q.onerror = function () { rej(q.error) }
+      })
+    } catch (e) {}
+  }
+
+  async function ensureRoot() {
+    if (typeof window.showDirectoryPicker !== 'function') return null
+    if (S.root) {
+      try {
+        var p = await S.root.queryPermission({ mode: 'readwrite' })
+        if (p === 'granted') return S.root
+        if (p === 'prompt') {
+          p = await S.root.requestPermission({ mode: 'readwrite' })
+          if (p === 'granted') return S.root
+        }
+      } catch (e) {}
+      S.root = null
+    }
+    var saved = await idbGet('root')
+    if (saved) {
+      try {
+        var q = await saved.queryPermission({ mode: 'readwrite' })
+        if (q === 'granted') { S.root = saved; S.rootName = saved.name; return saved }
+        if (q === 'prompt') {
+          var r = await saved.requestPermission({ mode: 'readwrite' })
+          if (r === 'granted') { S.root = saved; S.rootName = saved.name; return saved }
+        }
+      } catch (e) {}
+    }
+    var picked = await window.showDirectoryPicker({ mode: 'readwrite' })
+    S.root = picked
+    S.rootName = picked.name
+    await idbSet('root', picked)
+    return picked
+  }
+
+  /* ---------------- 面板 ---------------- */
+  function open() {
+    var old = document.getElementById('__cloudDlg')
+    if (old) return
+    var mask = document.createElement('div')
+    mask.id = '__cloudMask'
+    var dlg = document.createElement('div')
+    dlg.id = '__cloudDlg'
+    dlg.innerHTML =
+      '<div class="t">服务器爬取 · 把账号里的曲谱导出来</div>' +
+      '<div class="b">' +
+      '<div class="step"><b>这个功能需要联网。</b>本地版是离线页面，拿不到网页版的登录状态，' +
+      '所以分两步：先在网页版读出来，再把数据文件拖回这里。</div>' +
+
+      '<div class="step"><b>① 在网页版读取</b><br>' +
+      '<input type="button" class="__dlgBtn" id="__cbCopy" value="复制导出脚本"> ' +
+      '<input type="button" class="__dlgBtn" id="__cbOpen" value="打开网页版">' +
+      '<div class="hint">先点「打开网页版」并登录，然后在网页版按 <code>F12</code> 打开控制台，' +
+      '粘贴刚复制的脚本并回车（第一次粘贴时浏览器会要求手动输入 <code>allow pasting</code>）。' +
+      '网页版右下角会出现进度窗，跑完自动下载 <code>服务器爬取.json</code>。</div>' +
+      '<div class="hint" id="__cbCopyTip" style="color:#0a7f2e;display:none">已复制到剪贴板。</div></div>' +
+
+      '<div class="step"><b>② 把数据文件拖回这里</b><br>' +
+      '<div id="__cbDrop">把 <code>服务器爬取.json</code> 拖到这里，或点这里选择文件</div>' +
+      '<div class="hint">点「写入」时第一次会让你选一次文件夹（选到软件所在的 <code>G:\\番茄制谱本地版</code> 就行），' +
+      '之后会自动记住，不再问。</div>' +
+      '<div id="__cbOut"></div></div>' +
+
+      '</div>' +
+      '<div class="f">' +
+      '<input type="button" class="__dlgBtn" id="__cbWrite" value="写入 服务器爬取 文件夹" disabled>' +
+      '<input type="button" class="__dlgBtn" id="__cbClose" value="关闭">' +
+      '</div>'
+    document.body.appendChild(mask)
+    document.body.appendChild(dlg)
+
+    var drop = dlg.querySelector('#__cbDrop')
+    var out = dlg.querySelector('#__cbOut')
+    var writeBtn = dlg.querySelector('#__cbWrite')
+
+    function tip(t, color) {
+      var t0 = dlg.querySelector('#__cbCopyTip')
+      t0.textContent = t
+      t0.style.color = color || '#0a7f2e'
+      t0.style.display = 'block'
+    }
+
+    dlg.querySelector('#__cbClose').onclick = close
+    mask.onclick = close
+
+    dlg.querySelector('#__cbCopy').onclick = function () {
+      var text = window.__CLOUD_SCRIPT_TEXT || ''
+      if (!text) { tip('导出脚本未内置，请检查构建。', '#b00'); return }
+      function done() { tip('已复制到剪贴板（' + text.length + ' 字符）。') }
+      function fallback() {
+        var ta = document.createElement('textarea')
+        ta.value = text
+        ta.style.cssText = 'position:fixed;left:-9999px;top:0'
+        document.body.appendChild(ta)
+        ta.select()
+        var ok = false
+        try { ok = document.execCommand('copy') } catch (e) { ok = false }
+        document.body.removeChild(ta)
+        if (ok) done()
+        else tip('自动复制失败，请手动全选复制。', '#b00')
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, fallback)
+      } else fallback()
+    }
+
+    dlg.querySelector('#__cbOpen').onclick = function () {
+      window.open('http://zhipu.lezhi99.com/Zhipu-index.html', '_blank')
+    }
+
+    function pickFile() {
+      var inp = document.createElement('input')
+      inp.type = 'file'
+      inp.accept = '.json,.zip,application/json,application/zip'
+      inp.onchange = function () { if (inp.files && inp.files[0]) readFile(inp.files[0]) }
+      inp.click()
+    }
+    drop.onclick = pickFile
+    drop.ondragover = function (e) { e.preventDefault(); drop.className = 'on' }
+    drop.ondragleave = function () { drop.className = '' }
+    drop.ondrop = function (e) {
+      e.preventDefault()
+      drop.className = ''
+      var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]
+      if (f) readFile(f)
+    }
+
+    function summarize(items) {
+      var folders = {}
+      items.forEach(function (it) {
+        var d = it.folder && it.folder !== '根目录' ? it.folder : '（直接放在 服务器爬取 下）'
+        folders[d] = (folders[d] || 0) + 1
+      })
+      return Object.keys(folders).map(function (k) { return k + ' · ' + folders[k] + ' 份' }).join('\n')
+    }
+
+    async function readFile(file) {
+      if (S.busy) return
+      S.busy = true
+      drop.textContent = '正在读取 ' + file.name + ' …'
+      try {
+        var items = null
+        if (/\.json$/i.test(file.name)) {
+          var txt = await file.text()
+          var obj = JSON.parse(txt)
+          if (!obj || !obj.items || !obj.items.length) throw new Error('文件里没有曲谱数据')
+          items = obj.items.map(function (it) {
+            return {
+              folder: it.folder || '根目录',
+              name: it.name || '未命名',
+              code: String(it.code == null ? '' : it.code),
+              customCode: it.custom_code || '',
+              pageConfig: it.page_config || ''
+            }
+          })
+          S.kind = 'json'
+        } else {
+          var ab = await file.arrayBuffer()
+          var list = await unzip(new Uint8Array(ab))
+          items = []
+          list.forEach(function (e) {
+            if (/\.jps$/i.test(e.name)) {
+              var segs = e.name.split('/')
+              var nm = segs.pop().replace(/\.jps$/i, '')
+              items.push({ folder: segs.length ? segs.join('/') : '根目录', name: nm, code: new TextDecoder('utf-8').decode(e.data), customCode: '', pageConfig: '' })
+            }
+          })
+          S.kind = 'zip'
+        }
+        if (!items.length) throw new Error('没有找到任何曲谱')
+        S.items = items
+        S.fileName = file.name
+        S.ready = true
+
+        var bytes = 0
+        items.forEach(function (it) { bytes += it.code.length })
+        drop.textContent = '已读取：' + file.name
+        out.style.display = 'block'
+        out.textContent = '曲谱 ' + items.length + ' 份 · 正文共 ' + fmtSize(bytes) +
+          '\n写入位置：所选文件夹\\' + OUT_DIR + '\\\n' + summarize(items)
+        writeBtn.disabled = false
+      } catch (e) {
+        drop.textContent = '读取失败，请重试或换个文件'
+        out.style.display = 'block'
+        out.textContent = '错误：' + (e && e.message ? e.message : e)
+        S.ready = false
+        writeBtn.disabled = true
+      }
+      S.busy = false
+    }
+
+    writeBtn.onclick = async function () {
+      if (!S.ready) return
+      writeBtn.disabled = true
+      out.textContent = '正在准备目标文件夹…'
+      var root
+      try {
+        root = await ensureRoot()
+      } catch (e) {
+        if (e && e.name === 'AbortError') { writeBtn.disabled = false; out.textContent = '已取消选择文件夹。'; return }
+        root = null
+      }
+      if (!root) { await downloadAsFiles(); writeBtn.disabled = false; return }
+
+      out.textContent = '正在写入…'
+      var n = 0, fail = 0, used = {}
+      try {
+        var base = await root.getDirectoryHandle(OUT_DIR, { create: true })
+        for (var i = 0; i < S.items.length; i++) {
+          var it = S.items[i]
+          var dir = base
+          if (it.folder && it.folder !== '根目录') {
+            var segs = String(it.folder).split('/').filter(function (s) { return s && s !== '.' && s !== '..' })
+            for (var d = 0; d < segs.length; d++) dir = await dir.getDirectoryHandle(safeName(segs[d]), { create: true })
+          }
+          var base0 = safeName(it.name)
+          var key = it.folder + '|' + base0
+          used[key] = (used[key] || 0) + 1
+          var finalName = used[key] > 1 ? base0 + '_' + used[key] + '.jps' : base0 + '.jps'
+          var ok = await writeOne(dir, finalName, it.code)
+          if (ok) n++; else fail++
+          if (it.customCode || it.pageConfig) {
+            await writeOne(dir, finalName.replace(/\.jps$/, '') + '.meta.json',
+              JSON.stringify({ custom_code: it.customCode, page_config: it.pageConfig }, null, 2))
+          }
+        }
+        await writeOne(base, '_备份清单.json', JSON.stringify({
+          exportedAt: new Date().toISOString(),
+          source: S.fileName,
+          total: S.items.length,
+          items: S.items.map(function (it) {
+            return { folder: it.folder, name: it.name, chars: it.code.length, lines: it.code.split('\n').length }
+          })
+        }, null, 2))
+        out.textContent = '完成：写入 ' + n + ' 份曲谱' + (fail ? '，失败 ' + fail + ' 份' : '') +
+          '。\n位置：' + (root.name || '所选文件夹') + '\\' + OUT_DIR + '\\'
+      } catch (err) {
+        out.textContent = '写入中断：' + (err && err.message ? err.message : err) + '\n已写入 ' + n + ' 份。'
+      }
+      writeBtn.disabled = false
+    }
+
+    async function writeOne(dir, name, text) {
+      try {
+        var fh = await dir.getFileHandle(name, { create: true })
+        var w = await fh.createWritable()
+        await w.write(text)
+        await w.close()
+        return true
+      } catch (e) { return false }
+    }
+
+    async function downloadAsFiles() {
+      out.textContent = '当前浏览器不支持直接写文件夹，改为逐个下载…'
+      for (var i = 0; i < S.items.length; i++) {
+        var it = S.items[i]
+        var a = document.createElement('a')
+        var blob = new Blob([it.code], { type: 'text/plain;charset=utf-8' })
+        a.href = URL.createObjectURL(blob)
+        a.download = safeName(it.name) + '.jps'
+        document.body.appendChild(a)
+        a.click()
+        await new Promise(function (r) { setTimeout(r, 220) })
+        URL.revokeObjectURL(a.href)
+        a.remove()
+      }
+      out.textContent = '已下载 ' + S.items.length + ' 份（请在浏览器里把下载目录设为 …\\' + OUT_DIR + '，或手动移动）。'
+    }
+  }
+
+  function close() {
+    var m = document.getElementById('__cloudMask')
+    var d = document.getElementById('__cloudDlg')
+    if (m) m.parentNode.removeChild(m)
+    if (d) d.parentNode.removeChild(d)
+    S.items = []
+    S.ready = false
+  }
+
+  window.__cloudBackup = function () { open() }
+  window.__cloudBackupClose = close
+})();
+</script>
+<script>
+(function () {
   var MASK, DEPTH = 0
 
   function baseName(name) {
@@ -6529,6 +6942,26 @@ window.ED = {
       cardsHtml += '<label><input type="radio" name="__midiMode" value="' + m.id + '"' + (on ? ' checked' : '') + '>' +
         '<b>' + m.t + '</b>　' + m.d + '</label>'
     })
+    /* 转换范围：全部轨道 / 只取钢琴·主旋律（自动认，认不出就让用户勾） */
+    var autoIds = []
+    var biggest = 0
+    info.parts.forEach(function (p, i) {
+      if (p.kind === 'piano' || p.kind === 'melody') autoIds.push(p.id)
+      if (p.count > info.parts[biggest].count) biggest = i
+    })
+    /* 认不出钢琴/主旋律时先替用户挑一条最像旋律的：单声部织体里音高最高的那条，没有再退到音数最多的 */
+    var fallbackId = ''
+    if (!autoIds.length) {
+      var cand = null
+      info.parts.forEach(function (p) {
+        if (p.chordness <= 0.3 && (!cand || p.avgPitch > cand.avgPitch)) cand = p
+      })
+      fallbackId = (cand || info.parts[biggest] || {}).id || ''
+    }
+    var scopeHtml = '<div class="hd">转换范围</div>' +
+      '<label><input type="radio" name="__midiScope" value="all" checked>全部轨道　文件里每条乐器轨都当成钢琴谱的一行来排（打击乐轨不参与）</label>' +
+      '<label><input type="radio" name="__midiScope" value="pick">只转换主旋律 / 钢琴　只取钢琴或主旋律那部分，其余忽略</label>' +
+      '<div id="__midiScopeBox" style="display:none;margin:2px 0 4px 18px"></div>'
     var extra = ''
     if (isXml && info.atom) extra = ' · ' + escHtml(info.atom)
     box.innerHTML = '<div class="titleBar"><span>从 ' + kindName + ' 生成曲谱</span><i id="__midiClose"></i></div>' +
@@ -6537,6 +6970,7 @@ window.ED = {
       (info.key ? ' · 1=' + escHtml(info.key) : '') + ' · ' + info.meter.num + '/' + info.meter.den +
       (info.tempo ? ' · 每分 ' + info.tempo + ' 拍' : '') + (info.lyrics ? ' · 歌词 ' + info.lyrics + ' 字' : '') + extra + '</div>' +
       '<div class="hd">可用的声部</div>' + partsHtml + warnHtml +
+      scopeHtml +
       '<div class="hd">选择转换方式</div>' + cardsHtml +
       '<div class="btns"><input type="button" id="__midiCancel" class="__dlgBtn" value="取消">' +
       '<input type="button" id="__midiOk" class="__dlgBtn" value="生成曲谱"></div>' +
@@ -6544,9 +6978,41 @@ window.ED = {
     wrap.appendChild(box)
     document.body.appendChild(wrap)
 
+    var scopeBox = box.querySelector('#__midiScopeBox')
+    var scopeDone = false
+    function renderScopeBox() {
+      var on = box.querySelector('input[name="__midiScope"]:checked').value === 'pick'
+      if (!on) { scopeBox.style.display = 'none'; return }
+      scopeBox.style.display = 'block'
+      if (scopeDone) return
+      scopeDone = true
+      var hint = autoIds.length
+        ? '已自动认出钢琴 / 主旋律轨，可以直接用，也可以自己改：'
+        : '文件里没有标明钢琴或主旋律的轨道，请自己选要转换的轨道：'
+      var list = ''
+      info.parts.forEach(function (p, i) {
+        var on2 = autoIds.length ? autoIds.indexOf(p.id) >= 0 : p.id === fallbackId
+        list += '<label><input type="checkbox" name="__midiPart" value="' + p.id + '"' + (on2 ? ' checked' : '') + '>' +
+          escHtml(p.label) + ' — ' + p.count + ' 个音 · 平均音高 ' + p.avgPitch + (p.kind === 'piano' ? ' · 钢琴' : (p.kind === 'melody' ? ' · 主旋律' : '')) + '</label>'
+      })
+      scopeBox.innerHTML = '<div style="color:#333">' + hint + '</div>' + list
+    }
+    box.addEventListener('change', function (e) {
+      if (e.target && e.target.name === '__midiScope') renderScopeBox()
+    })
+
     function pick() {
       var el = box.querySelector('input[name="__midiMode"]:checked')
-      return el ? el.value : 'melody'
+      var mode = el ? el.value : 'melody'
+      var scopeEl = box.querySelector('input[name="__midiScope"]:checked')
+      var scope = scopeEl ? scopeEl.value : 'all'
+      var partIds = []
+      if (scope === 'pick') {
+        var cbs = box.querySelectorAll('input[name="__midiPart"]:checked')
+        for (var i = 0; i < cbs.length; i++) partIds.push(cbs[i].value)
+        if (!partIds.length) { alert('请至少勾选一条要转换的轨道。'); return null }
+      }
+      return { mode: mode, partIds: partIds }
     }
     function close(v) {
       if (wrap.parentNode) wrap.parentNode.removeChild(wrap)
@@ -6582,18 +7048,21 @@ window.ED = {
         } catch (e) { fail(e); return }
         var hasChord = false
         ;(info.parts || []).forEach(function (p) { if (p.chordness > 0.3) hasChord = true })
-        function go(mode) {
+        function go(choice) {
           var out
+          var opts = { fileTitle: name, mode: choice.mode, maxLayers: 2 }
+          if (choice.partIds && choice.partIds.length) opts.partIds = choice.partIds
           try {
-            out = window.__MIDI.convert(payload, { fileTitle: name, mode: mode, maxLayers: 2 })
+            out = window.__MIDI.convert(payload, opts)
           } catch (e) { fail(e); return }
           applyText(out.text, name)
           if (typeof tip === 'function') {
-            tip('已从 ' + kind + ' 生成曲谱：' + out.notes + ' 个音符 / ' + out.bars + ' 小节 / ' + out.voices + ' 个声部' + (out.lyrics ? ' / 含歌词' : ''))
+            var scopeTip = (choice.partIds && choice.partIds.length) ? '（只用了 ' + choice.partIds.length + ' 条轨）' : ''
+            tip('已从 ' + kind + ' 生成曲谱' + scopeTip + '：' + out.notes + ' 个音符 / ' + out.bars + ' 小节 / ' + out.voices + ' 个声部' + (out.lyrics ? ' / 含歌词' : ''))
           }
         }
-        if ((!info.parts || info.parts.length < 2) && !hasChord) { go('melody'); return }
-        midiPanel(info, name, function (mode) { if (mode) go(mode) })
+        if ((!info.parts || info.parts.length < 2) && !hasChord) { go({ mode: 'melody', partIds: [] }); return }
+        midiPanel(info, name, function (choice) { if (choice) go(choice) })
       }).catch(fail)
     }
     fr.onerror = function () { alert('读取文件失败，请重试。') }
