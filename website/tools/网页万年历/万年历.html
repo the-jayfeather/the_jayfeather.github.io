@@ -925,23 +925,54 @@ function isCelebRow(r) {
   return String((r && r.role) || '').replace(/\s+/g, '') === '名人';
 }
 function isNoLunarRow(r) {
-  return isCharRow(r) || isCelebRow(r);
+  /* 二次元角色现已允许农历生日，仅名人不参与农历匹配 */
+  return isCelebRow(r);
+}
+function isFriendRow(r) {
+  return !isCharRow(r) && !isCelebRow(r);
+}
+function isLunarBirth(b) {
+  return !!b && (b.cal === 'lunar' || b.cal === '农历' || b.lunar === true || b.kind === 'lunar');
 }
 function charWorkOf(r) {
   return r && r.cls ? r.cls : '';
 }
 function birthdaysOf(y, m, d) {
   var out = [], seen = {}, i;
-  function add(b) {
+  var lu = null;
+  try { lu = L.solarToLunar(y, m, d); } catch (e) { lu = null; }
+  var lunarOk = !!lu && !lu.outOfRange;
+  function add(b, lunar, lm, ld, isLeap) {
     var k = b.name + '|' + (b.work || '');
     if (seen[k]) return;
     seen[k] = 1;
-    out.push(b);
+    out.push({
+      name: b.name,
+      work: b.work || '',
+      cal: lunar ? 'lunar' : 'solar',
+      lm: lunar ? lm : null,
+      ld: lunar ? ld : null,
+      isLeap: lunar ? !!isLeap : false
+    });
   }
-  for (i = 0; i < B.length; i++) if (B[i].m === m && B[i].d === d) add(B[i]);
+  for (i = 0; i < B.length; i++) {
+    var b = B[i];
+    if (isLunarBirth(b)) {
+      if (lunarOk && b.m === lu.lMonth && b.d === lu.lDay && (!!b.isLeap === !!lu.isLeap)) add(b, true, b.m, b.d, b.isLeap);
+    } else if (b.m === m && b.d === d) {
+      add(b, false);
+    }
+  }
   var ex = extSolarRows();
   for (i = 0; i < ex.length; i++) {
-    if (isCharRow(ex[i]) && ex[i].m === m && ex[i].d === d) add({ name: ex[i].name, work: charWorkOf(ex[i]) });
+    if (isCharRow(ex[i]) && ex[i].m === m && ex[i].d === d) add({ name: ex[i].name, work: charWorkOf(ex[i]) }, false);
+  }
+  var exL = extLunarRows();
+  for (i = 0; i < exL.length; i++) {
+    if (!isCharRow(exL[i]) || !lunarOk) continue;
+    if (exL[i].lm !== lu.lMonth || exL[i].ld !== lu.lDay) continue;
+    if ((!!exL[i].isLeap) !== !!lu.isLeap) continue;
+    add({ name: exL[i].name, work: charWorkOf(exL[i]) }, true, exL[i].lm, exL[i].ld, exL[i].isLeap);
   }
   return out;
 }
@@ -982,7 +1013,7 @@ function friendsOf(m, d) {
   var out = [], i;
   for (i = 0; i < FB.length; i++) if (FB[i].m === m && FB[i].d === d) out.push(FB[i]);
   var ex = extSolarRows();
-  for (i = 0; i < ex.length; i++) if (!ex[i].noFriend && !isNoLunarRow(ex[i]) && ex[i].m === m && ex[i].d === d) out.push(ex[i]);
+  for (i = 0; i < ex.length; i++) if (!ex[i].noFriend && isFriendRow(ex[i]) && ex[i].m === m && ex[i].d === d) out.push(ex[i]);
   return dedupeFriends(out);
 }
 /* 亲友生日：农历匹配（按农历月日，生日落在闰月时需同时匹配闰月标志） */
@@ -990,7 +1021,7 @@ function friendsLunarOf(lm, ld, isLeap) {
   var out = [], i;
   for (i = 0; i < FBL.length; i++) if (FBL[i].lm === lm && FBL[i].ld === ld && ((FBL[i].isLeap || false) === !!isLeap)) out.push(FBL[i]);
   var ex = extLunarRows();
-  for (i = 0; i < ex.length; i++) if (!ex[i].noFriend && !isNoLunarRow(ex[i]) && ex[i].lm === lm && ex[i].ld === ld && ((ex[i].isLeap || false) === !!isLeap)) out.push(ex[i]);
+  for (i = 0; i < ex.length; i++) if (!ex[i].noFriend && isFriendRow(ex[i]) && ex[i].lm === lm && ex[i].ld === ld && ((ex[i].isLeap || false) === !!isLeap)) out.push(ex[i]);
   return dedupeFriends(out);
 }
 function friendAgeOf(f) {
@@ -1756,7 +1787,10 @@ function renderBirth() {
     return;
   }
   $('birthList').innerHTML = bds.map(function (b) {
-    return '<li class="bd-row">' + (b.work ? '<span class="w">' + b.work + '</span>' : '') + '<span class="bd-name">' + b.name + ' 的生日</span></li>';
+    var suffix = b.cal === 'lunar'
+      ? ' 的农历生日 · ' + L.lunarMonthCN(b.lm, b.isLeap) + L.lunarDayCN(b.ld)
+      : ' 的生日';
+    return '<li class="bd-row">' + (b.work ? '<span class="w">' + b.work + '</span>' : '') + '<span class="bd-name">' + b.name + suffix + '</span></li>';
   }).join('');
 }
 
@@ -1811,14 +1845,17 @@ function birthExportData() {
         tone: '#66CCFF',
         items: bds.map(function (b) {
           var work = b.work || '';
+          var suffix = b.cal === 'lunar'
+            ? ' 的农历生日 · ' + L.lunarMonthCN(b.lm, b.isLeap) + L.lunarDayCN(b.ld)
+            : ' 的生日';
           return {
-            text: (work ? work + ' ' : '') + b.name + ' 的生日',
+            text: (work ? work + ' ' : '') + b.name + suffix,
             tone: '#E0F5FF',
             parts: [
               { t: work, color: '#88DDFF', size: 13 },
               { t: work ? '  ' : '', color: '#E0F5FF', size: 13 },
               { t: b.name, color: '#E0F5FF', size: 14, bold: true },
-              { t: ' 的生日', color: '#E0F5FF', size: 14 }
+              { t: suffix, color: '#E0F5FF', size: 14 }
             ]
           };
         })
@@ -2792,7 +2829,12 @@ function renderSearch(kw) {
   for (i = 0; i < B.length; i++) {
     r = B[i];
     if (hit(r.name, r.work)) {
-      push({ type: '角色', name: r.name, sub: r.work, solar: r.m + '月' + r.d + '日', lunar: '', m: r.m, d: r.d, y: nextSolar(r.m, r.d, y0, m0, d0).y });
+      if (isLunarBirth(r)) {
+        var tgL = nextSolarFromLunar(r.m, r.d, y0, m0, d0);
+        push({ type: '角色', name: r.name, sub: r.work, solar: '', lunar: L.lunarMonthCN(r.m, !!r.isLeap) + L.lunarDayCN(r.d), m: null, d: null, lm: r.m, ld: r.d, y: tgL ? tgL.y : null });
+      } else {
+        push({ type: '角色', name: r.name, sub: r.work, solar: r.m + '月' + r.d + '日', lunar: '', m: r.m, d: r.d, y: nextSolar(r.m, r.d, y0, m0, d0).y });
+      }
     }
   }
   /* 外置生日表中的二次元角色：按姓名或出处搜索，归入「角色」 */
@@ -2803,6 +2845,16 @@ function renderSearch(kw) {
     if (hit(r.name, r.cls)) {
       var tgc = nextSolar(r.m, r.d, y0, m0, d0);
       push({ type: '角色', name: r.name, sub: r.cls || '', solar: r.m + '月' + r.d + '日', lunar: '', m: r.m, d: r.d, y: tgc.y });
+    }
+  }
+  /* 外置生日表中的二次元农历角色 */
+  var exCharsL = extLunarRows();
+  for (i = 0; i < exCharsL.length; i++) {
+    r = exCharsL[i];
+    if (!isCharRow(r)) continue;
+    if (hit(r.name, r.cls)) {
+      var tgcL = nextSolarFromLunar(r.lm, r.ld, y0, m0, d0);
+      push({ type: '角色', name: r.name, sub: r.cls || '', solar: '', lunar: L.lunarMonthCN(r.lm, !!r.isLeap) + L.lunarDayCN(r.ld), m: null, d: null, lm: r.lm, ld: r.ld, y: tgcL ? tgcL.y : null });
     }
   }
   for (i = 0; i < CE.length; i++) {
@@ -2822,7 +2874,7 @@ function renderSearch(kw) {
       push({ type: '名人', name: r.name, sub: cTagS, solar: r.m + '月' + r.d + '日', lunar: '', m: r.m, d: r.d, y: tgc2.y });
     }
   }
-  var allFB = FB.concat(extSolarRows().filter(function (r) { return !isNoLunarRow(r); }));
+  var allFB = FB.concat(extSolarRows().filter(function (r) { return isFriendRow(r); }));
   for (i = 0; i < allFB.length; i++) {
     r = allFB[i];
     var fTagS = r.cls ? ((r.role || '') + '（' + r.cls + '）') : (r.role || '');
@@ -2834,7 +2886,7 @@ function renderSearch(kw) {
       push({ type: tagType, name: r.name, sub: tag, solar: r.m + '月' + r.d + '日', lunar: fl ? (L.lunarMonthCN(fl.lm, false) + L.lunarDayCN(fl.ld)) : lunarTxtOf(tg3.y, r.m, r.d), m: r.m, d: r.d, y: tg3.y });
     }
   }
-  var allFBL = FBL.concat(extLunarRows().filter(function (r) { return !isNoLunarRow(r); }));
+  var allFBL = FBL.concat(extLunarRows().filter(function (r) { return isFriendRow(r); }));
   for (i = 0; i < allFBL.length; i++) {
     r = allFBL[i];
     var fTagL = r.cls ? ((r.role || '') + '（' + r.cls + '）') : (r.role || '');
@@ -3041,7 +3093,7 @@ function escapeHtml(s) {
 }
 var EXT_TYPE_LABEL = { birthday: '生日表', festival: '节日表', solar: '新历生日表', lunar: '农历生日表' };
 var EXT_HINTS = {
-  birthday: '每行一条：出生年-月-日 姓名 身份（班级）；出生年可省略。<br>新历：<code>2013-1-2 示例姓名 示例身份</code>　农历（L前缀）：<code>L11-21 示例姓名 示例身份</code><br>闰月：<code>闰4-24 示例姓名 示例身份</code>　同一人的新历与农历可分行写，保存时自动合并。<br>二次元角色：身份写「二次元」，括号内写出处，如 <code>3-21 角色名 二次元（作品名）</code>；只显示在「二次元角色」区，不会进入亲友生日，也不显示农历生日。<br>名人：身份写「名人」，括号内写领域，如 <code>8-15 姓名 名人（作曲家）</code>；只显示在「名人生日」区，不会进入亲友生日，也不显示农历生日。<br>点击「计算农历」可按完整出生年月日批量换算农历。',
+  birthday: '每行一条：出生年-月-日 姓名 身份（班级）；出生年可省略。<br>新历：<code>2013-1-2 示例姓名 示例身份</code>　农历（L前缀）：<code>L11-21 示例姓名 示例身份</code><br>闰月：<code>闰4-24 示例姓名 示例身份</code>　同一人的新历与农历可分行写，保存时自动合并。<br>二次元角色：身份写「二次元」，括号内写出处，如 <code>3-21 角色名 二次元（作品名）</code>；只显示在「二次元角色」区，不会进入亲友生日，可使用农历生日（<code>L7-15 角色名 二次元（作品名）</code>）。<br>名人：身份写「名人」，括号内写领域，如 <code>8-15 姓名 名人（作曲家）</code>；只显示在「名人生日」区，不会进入亲友生日，也不显示农历生日。<br>点击「计算农历」可按完整出生年月日批量换算农历。',
   festival: '每行一条：月-日 节日名<br>公历：<code>10-1 国庆节</code>　农历（L前缀）：<code>L8-15 中秋节</code><br>浮动（F月-第几周-星期几，0=周日）：<code>F5-2-0 母亲节</code>'
 };
 var extState = { tables: [] };
@@ -3284,7 +3336,9 @@ function extJsArrToText(src) {
     var tag = (o.role ? o.role + (o.cls ? '（' + o.cls + '）' : '') : '');
     var nm = /^\S+$/.test(o.name) ? o.name : '"' + o.name + '"';
     var tail = ' ' + nm + (tag ? ' ' + tag : '') + (o.noFriend ? ' 不显示为亲友' : '');
-    if (o.m && o.d) {
+    if (isLunarBirth(o)) {
+      rows.push((o.isLeap ? '闰' : 'L') + o.m + '-' + o.d + tail);
+    } else if (o.m && o.d) {
       var yp = o.y ? String(o.y) + '-' : '';
       rows.push(yp + o.m + '-' + o.d + tail);
       if (o.lm && o.ld) rows.push((o.isLeap ? '闰' : 'L') + o.lm + '-' + o.ld + tail);
