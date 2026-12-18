@@ -1,0 +1,39 @@
+{
+  "manifest_version": 3,
+  "name": "番茄简谱 · 服务器爬取与在线中转",
+  "version": "1.1.0",
+  "description": "把番茄简谱账号内的曲谱批量读取成 服务器爬取.json；同时给本地版番茄制谱当跨域中转，实现在页面内直接读写服务器曲谱。",
+  "minimum_chrome_version": "102",
+  "permissions": [],
+  "host_permissions": [
+    "http://zhipu.lezhi99.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "服务器爬取：读取账号内曲谱"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://zhipu.lezhi99.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "file:///*"
+      ],
+      "js": [
+        "bridge.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": false
+    }
+  ]
+}
