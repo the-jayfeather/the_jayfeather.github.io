@@ -624,6 +624,13 @@ body {
 .big-date .friend-birth-tip .fb-lunar { color: #FFD700; }
 #friendBirthBlock .friend-list .fb-solar { color: #FFE3AE; }
 #friendBirthBlock .friend-list .fb-lunar { color: #FFD700; }
+/* 身份字数较多（≥13 字）时：身份独占一行，姓名与生日文案另起一行 */
+.fb-block { display: block; }
+#friendBirthBlock .friend-list li .w.fb-block { margin-right: 0; }
+.big-date .friend-birth-tip .w.fb-block { margin-right: 0; }
+.big-date .friend-birth-tip .fb-name.fb-block { white-space: normal; }
+.big-date .friend-birth-tip .fb-person { display: block; }
+.big-date .friend-birth-tip .fb-person + .fb-person { margin-top: 2px; }
 /* 角标人名：无底无框，新历淡蓝、农历金黄色 */
 .cal-cell .fb-badge .fb-solar {
   color: var(--ice);

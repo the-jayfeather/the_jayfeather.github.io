@@ -384,6 +384,13 @@
               <div>农历生日显示</div>
               <label class="switch"><input type="checkbox" id="setFriendLunar"><span class="slider"></span></label>
             </div>
+            <div class="set-row sub-row">
+              <div>
+                <div>显示岁数</div>
+                <div class="desc">按出生年推算，未填出生年则不显示</div>
+              </div>
+              <label class="switch"><input type="checkbox" id="setFriendAge"><span class="slider"></span></label>
+            </div>
           </div>
         </div>
         <div class="set-group">
@@ -604,6 +611,7 @@ var DEFAULT_SETTINGS = {
   showFriendBdMark: false,   // 日历对应日期右上角标注"XXX生日"
   showFriendBdList: false,   // 今日生日区下方显示生日人员
   showFriendLunar: false,    // 农历生日显示（默认关闭，仅亲友生日子项）
+  showFriendAge: true,       // 亲友生日岁数（填有出生年时显示，默认开启）
   birthLayout: 'auto',       // 生日表布局：auto / split / inline
   /* 农历详细信息单项开关 */
   showDetailLunar: true,      // 农历
@@ -985,10 +993,40 @@ function friendsLunarOf(lm, ld, isLeap) {
   for (i = 0; i < ex.length; i++) if (!ex[i].noFriend && !isNoLunarRow(ex[i]) && ex[i].lm === lm && ex[i].ld === ld && ((ex[i].isLeap || false) === !!isLeap)) out.push(ex[i]);
   return dedupeFriends(out);
 }
-/* 亲友生日文案：'身份（详细信息） 姓名 的新历生日' / '…的农历生日' */
+function friendAgeOf(f) {
+  if (!settings.showFriendAge) return null;
+  var by = parseInt(f && f.y, 10);
+  if (!isFinite(by) || by < 1900 || by > 2100) return null;
+  var age = sel.y - by + 1;
+  if (age < 1 || age > 150) return null;
+  return age;
+}
+function friendBirthSuffix(f, kind) {
+  var age = friendAgeOf(f);
+  var cal = kind === 'lunar' ? '农历' : '新历';
+  return age === null ? ' 的' + cal + '生日' : '的' + age + '岁' + cal + '生日';
+}
+/* 亲友生日文案：无出生年 '身份（详细信息） 姓名 的新历生日'；有出生年 '身份（详细信息）姓名 的15岁新历生日' */
 function friendBirthText(f, kind) {
   var tag = f.cls ? f.role + '（' + f.cls + '）' : (f.role ? f.role : '');
-  return (tag ? tag + ' ' : '') + f.name + ' 的' + (kind === 'lunar' ? '农历' : '新历') + '生日';
+  var age = friendAgeOf(f);
+  return (tag ? tag + (age === null ? ' ' : '') : '') + f.name + friendBirthSuffix(f, kind);
+}
+/* 身份超过 12 个字（不含空白）时，姓名与生日文案另起一行 */
+var FRIEND_TAG_WRAP_LEN = 13;
+function friendTagOf(f) {
+  return f.cls ? f.role + '（' + f.cls + '）' : (f.role ? f.role : '');
+}
+function friendTagIsLong(tag) {
+  return tag.replace(/\s/g, '').length >= FRIEND_TAG_WRAP_LEN;
+}
+function friendBirthParts(f, kind, extraCls, keepTagInline) {
+  var tag = friendTagOf(f);
+  var long = friendTagIsLong(tag);
+  var tagBlock = long && !keepTagInline;
+  var body = '<span class="' + (extraCls ? extraCls + ' ' : '') + 'fb-' + kind + (long ? ' fb-block' : '') + '">' + f.name + friendBirthSuffix(f, kind) + '</span>';
+  if (!tag) return body;
+  return '<span class="w' + (tagBlock ? ' fb-block' : '') + '">' + tag + '</span>' + body;
 }
 
 /* ---------- 八卦（简易日卦） ---------- */
@@ -1807,14 +1845,15 @@ function birthExportData() {
 
 function friendExportItem(f, kind) {
   var tag = f.cls ? f.role + '（' + f.cls + '）' : (f.role || '');
-  var suffix = kind === 'lunar' ? ' 的农历生日' : ' 的新历生日';
+  var suffix = friendBirthSuffix(f, kind);
+  var sep = friendAgeOf(f) === null ? ' ' : '';
   var tone = kind === 'lunar' ? '#FFD700' : '#FFE3AE';
   return {
-    text: (tag ? tag + ' ' : '') + f.name + suffix,
+    text: (tag ? tag + sep : '') + f.name + suffix,
     tone: tone,
     parts: [
       { t: tag, color: '#FFB86B', size: 13 },
-      { t: tag ? '  ' : '', color: tone, size: 13 },
+      { t: tag ? sep : '', color: tone, size: 13 },
       { t: f.name, color: tone, size: 14, bold: true },
       { t: suffix, color: tone, size: 14 }
     ]
@@ -2079,12 +2118,10 @@ function renderFriendBirth(info) {
     '<h4 class="sub-title friend">亲友</h4>' +
     '<ul class="info-list friend-list">' +
     solar.map(function (f) {
-      var fw = f.cls ? f.role + '（' + f.cls + '）' : (f.role ? f.role : '');
-      return '<li>' + (fw ? '<span class="w">' + fw + '</span>' : '') + '<span class="fb-solar">' + f.name + ' 的新历生日</span></li>';
+      return '<li>' + friendBirthParts(f, 'solar') + '</li>';
     }).join('') +
     lunar.map(function (f) {
-      var fw2 = f.cls ? f.role + '（' + f.cls + '）' : (f.role ? f.role : '');
-      return '<li>' + (fw2 ? '<span class="w">' + fw2 + '</span>' : '') + '<span class="fb-lunar">' + f.name + ' 的农历生日</span></li>';
+      return '<li>' + friendBirthParts(f, 'lunar') + '</li>';
     }).join('') +
     '</ul>';
 }
@@ -2104,15 +2141,17 @@ function renderFriendTip(info) {
   var prefix = '<span class="w">今日生日</span>';
   if (total === 1) {
     if (solar.length) {
-      el.innerHTML = prefix + '<span class="fb-name fb-solar">' + friendBirthText(solar[0], 'solar') + '</span>';
+      el.innerHTML = prefix + friendBirthParts(solar[0], 'solar', 'fb-name', true);
     } else {
-      el.innerHTML = prefix + '<span class="fb-name fb-lunar">' + friendBirthText(lunar[0], 'lunar') + '</span>';
+      el.innerHTML = prefix + friendBirthParts(lunar[0], 'lunar', 'fb-name', true);
     }
     return;
   }
-  var parts = solar.map(function (f) { return '<span class="fb-solar">' + friendBirthText(f, 'solar') + '</span>'; })
-    .concat(lunar.map(function (f) { return '<span class="fb-lunar">' + friendBirthText(f, 'lunar') + '</span>'; }));
-  el.innerHTML = prefix + '<span class="fb-multi">' + parts.join('<br>') + '</span>';
+  var parts = solar.map(function (f) { return friendBirthParts(f, 'solar', 'fb-name', true); })
+    .concat(lunar.map(function (f) { return friendBirthParts(f, 'lunar', 'fb-name', true); }));
+  el.innerHTML = '<span class="fb-multi">' + parts.map(function (h, i) {
+    return '<span class="fb-person">' + (i === 0 ? prefix : '') + h + '</span>';
+  }).join('') + '</span>';
 }
 
 function renderChong(info) {
@@ -2891,6 +2930,7 @@ function syncSettingsUI() {
   $('setFriendBdMark').checked = settings.showFriendBdMark;
   $('setFriendBdList').checked = settings.showFriendBdList;
   $('setFriendLunar').checked = settings.showFriendLunar;
+  $('setFriendAge').checked = settings.showFriendAge;
   $('setBirthLayout').value = settings.birthLayout || 'auto';
   $('setChong').checked = settings.showChong;
   $('setHistory').checked = settings.showHistory;
@@ -2931,7 +2971,7 @@ var SET_KEY = {
   setTarotDaily: 'showTarotDaily', setTarotSpread: 'showTarotSpread',
   setFriendBirth: 'showFriendBirth', setFriendBdCard: 'showFriendBdCard',
   setFriendBdMark: 'showFriendBdMark', setFriendBdList: 'showFriendBdList',
-  setFriendLunar: 'showFriendLunar',
+  setFriendLunar: 'showFriendLunar', setFriendAge: 'showFriendAge',
   setDetailLunar: 'showDetailLunar', setDetailYearGz: 'showDetailYearGz',
   setDetailMonthGz: 'showDetailMonthGz', setDetailDayGz: 'showDetailDayGz',
   setHourGz: 'showHourGz', setDetailTerm: 'showDetailTerm',
