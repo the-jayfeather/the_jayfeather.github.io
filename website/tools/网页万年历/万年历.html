@@ -3104,6 +3104,7 @@ function extLoad() {
   if (!extState || !Array.isArray(extState.tables)) extState = { tables: [] };
   for (var i = 0; i < extState.tables.length; i++) {
     var t = extState.tables[i];
+    if (t.enabled === undefined) t.enabled = true;
     if (t.type === 'solar' || t.type === 'lunar') {
       if (t.type === 'lunar') {
         t.text = String(t.text || '').split(/\r?\n/).map(function (ln) {
@@ -3131,6 +3132,21 @@ function extNewId() { return 't' + Date.now() + Math.floor(Math.random() * 1000)
 function extCurrentTable() {
   for (var i = 0; i < extState.tables.length; i++) if (extState.tables[i].id === extEditingId) return extState.tables[i];
   return null;
+}
+function extTableOn(t) { return !!t && t.enabled !== false; }
+function extSetTableEnabled(on) {
+  var t = extCurrentTable();
+  if (!t) return;
+  t.enabled = !!on;
+  extSave();
+  renderAll();
+  var s = $('extEnableState');
+  if (s) s.textContent = on ? '已启用' : '已关闭';
+  var st = $('extStatus');
+  if (st) {
+    st.className = 'de-status saved';
+    st.textContent = on ? '已启用此表' : '已关闭此表：仍保存在浏览器中，但不参与日历显示';
+  }
 }
 
 /* ---------- 文本行解析 ---------- */
@@ -3287,6 +3303,7 @@ function extSolarRows() {
   var out = [];
   for (var i = 0; i < extState.tables.length; i++) {
     var t = extState.tables[i];
+    if (!extTableOn(t)) continue;
     if ((t.type !== 'birthday' && t.type !== 'solar') || !t.parsed || !t.parsed.rows) continue;
     for (var j = 0; j < t.parsed.rows.length; j++) {
       var r = t.parsed.rows[j];
@@ -3299,6 +3316,7 @@ function extLunarRows() {
   var out = [];
   for (var i = 0; i < extState.tables.length; i++) {
     var t = extState.tables[i];
+    if (!extTableOn(t)) continue;
     if ((t.type !== 'birthday' && t.type !== 'lunar') || !t.parsed || !t.parsed.rows) continue;
     for (var j = 0; j < t.parsed.rows.length; j++) {
       var r = t.parsed.rows[j];
@@ -3311,6 +3329,7 @@ function extFestivalOf(y, m, d, lunar) {
   var out = [], i, j;
   for (var ti = 0; ti < extState.tables.length; ti++) {
     var t = extState.tables[ti];
+    if (!extTableOn(t)) continue;
     if (t.type !== 'festival' || !t.parsed) continue;
     var p = t.parsed;
     if (p.solar && p.solar[m + '-' + d]) for (j = 0; j < p.solar[m + '-' + d].length; j++) out.push({ name: p.solar[m + '-' + d][j], type: '公历' });
@@ -3409,16 +3428,20 @@ function extWelcomeHtml() {
     '</div></div>';
 }
 function extListHtml() {
-  var h = '<div class="de-toolbar"><span class="de-title">已加载的表（' + extState.tables.length + '）</span>' +
+  var total = extState.tables.length, on = 0, i;
+  for (i = 0; i < total; i++) if (extTableOn(extState.tables[i])) on++;
+  var h = '<div class="de-toolbar"><span class="de-title">' + (on === total ? ('外置表（' + total + '）') : ('外置表（共 ' + total + '，启用 ' + on + '）')) + '</span>' +
     '<button class="de-btn small" data-ext-act="import">导入</button>' +
     '<button class="de-btn small primary" data-ext-act="new">新建</button></div><div class="de-list">';
-  for (var i = 0; i < extState.tables.length; i++) {
+  for (i = 0; i < extState.tables.length; i++) {
     var t = extState.tables[i], p = t.parsed;
     var n = p ? (p.count !== undefined ? p.count : (p.rows ? p.rows.length : 0)) : 0;
     var tm = t.updatedAt ? new Date(t.updatedAt).toLocaleString('zh-CN', { hour12: false }).slice(5, 17) : '';
-    h += '<div class="de-item"><span class="de-name" title="' + escapeHtml(t.name) + '">' + escapeHtml(t.name) + '</span>' +
+    h += '<div class="de-item' + (extTableOn(t) ? '' : ' off') + '"><span class="de-name" title="' + escapeHtml(t.name) + '">' + escapeHtml(t.name) + '</span>' +
       '<span class="de-tag' + (t.type === 'lunar' ? ' lunar' : (t.type === 'festival' ? ' festival' : '')) + '">' + EXT_TYPE_LABEL[t.type] + '</span>' +
+      (extTableOn(t) ? '' : '<span class="de-tag off">已关闭</span>') +
       '<span class="de-meta">' + n + ' 行' + (tm ? ' · ' + tm : '') + '</span>' +
+      '<label class="de-enable de-enable-list" title="' + (extTableOn(t) ? '关闭此表（数据仍保留）' : '启用此表') + '"><span class="switch"><input type="checkbox" class="de-ext-toggle" data-id="' + t.id + '"' + (extTableOn(t) ? ' checked' : '') + ' aria-label="启用此表"><span class="slider"></span></span></label>' +
       '<button class="de-btn small" data-ext-act="edit" data-id="' + t.id + '">编辑</button>' +
       '<button class="de-btn small" data-ext-act="export" data-id="' + t.id + '" title="导出表文件">导出</button>' +
       (t.type === 'birthday' ? '<button class="de-btn small" data-ext-act="export-table" data-id="' + t.id + '" title="导出为表格（Excel）">表格</button>' : '') +
@@ -3651,6 +3674,7 @@ function extEditHtml(t) {
   }
   return '<div class="de-toolbar">' +
     '<span class="de-title" title="' + escapeHtml(t.name) + '">' + escapeHtml(t.name) + ' <span class="de-tag' + (t.type === 'lunar' ? ' lunar' : (t.type === 'festival' ? ' festival' : '')) + '">' + EXT_TYPE_LABEL[t.type] + '</span></span>' +
+    '<label class="de-enable" title="关闭后该表不参与日历和搜索，数据仍保留在浏览器中"><span class="switch"><input type="checkbox" id="extTableEnabled"' + (extTableOn(t) ? ' checked' : '') + '><span class="slider"></span></span><span id="extEnableState">' + (extTableOn(t) ? '已启用' : '已关闭') + '</span></label>' +
     '<button class="de-btn small primary" data-ext-act="export" title="导出表文件">导出</button>' +
     (t.type === 'birthday' ? '<button class="de-btn small" data-ext-act="export-table" title="导出为表格（Excel）">导出表格</button>' : '') +
     '<button class="de-btn small" data-ext-act="import" title="导入表文件">导入</button>' +
@@ -4220,6 +4244,7 @@ $('dataEditBody').addEventListener('input', function () {
 /* 日期选择 / 类型切换 / 闰月勾选：转换后只取月日，再自动保存 */
 $('dataEditBody').addEventListener('change', function (e) {
   var t = e && e.target ? e.target : null;
+  if (t && t.id === 'extTableEnabled') { extSetTableEnabled(t.checked); return; }
   if (t && t.classList) {
     if (t.classList.contains('de-f-date-m') || t.classList.contains('de-f-date-d')) extDateSelectChanged(t);
     else if (t.classList.contains('de-f-lunar-m') || t.classList.contains('de-f-lunar-d')) extLunarSelectChanged(t);
@@ -4234,6 +4259,23 @@ $('dataEditBody').addEventListener('change', function (e) {
     }
   }
   if (extEditingId && $('extTable')) extScheduleSave();
+});
+/* 外置表列表：单个表的启用开关 */
+$('dataEditBody').addEventListener('change', function (e) {
+  var cb = e && e.target && e.target.closest ? e.target.closest('.de-ext-toggle') : null;
+  if (!cb) return;
+  var id = cb.dataset.id;
+  for (var i = 0; i < extState.tables.length; i++) {
+    var t = extState.tables[i];
+    if (t.id !== id) continue;
+    t.enabled = !!cb.checked;
+    extSave();
+    extRender();
+    extBind();
+    renderAll();
+    toast(t.enabled ? '已启用「' + t.name + '」' : '已关闭「' + t.name + '」，数据仍保留');
+    break;
+  }
 });
 /* 月/日下拉选择：只取月日并显示；农历（行/表级）取农历月日 */
 function extDateSelectChanged(sel) {
