@@ -194,6 +194,62 @@
       </section>
 
       <section class="set-section">
+        <h3 class="set-section-title">颜色主题</h3>
+        <div class="set-group">
+          <h4 class="set-group-title">节日配色</h4>
+          <div class="set-row">
+            <div>
+              <div>左侧日期卡片跟随节日换色</div>
+              <div class="desc">选中日期有节日或节气时，左侧大日期卡使用对应主题色</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="setColorLeftCard">
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="set-row">
+            <div>
+              <div>右侧日期小卡片跟随节日换色</div>
+              <div class="desc">主日历（月视图）的每个日期格按当天节日 / 节气换色</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="setColorRightCell">
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="set-row">
+            <div>
+              <div>整体主题跟随节日换色</div>
+              <div class="desc">选中日期有节日或节气时，页面背景、面板与强调色一起切换</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="setColorTheme">
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="set-row">
+            <div>
+              <div>常规主题色</div>
+              <div class="desc">没有节日或关闭“跟随节日”时使用的底色，可选全部节日主题</div>
+            </div>
+            <select class="de-select" id="setNormalTheme" style="width:190px;max-width:100%;flex:none;"></select>
+          </div>
+          <div class="set-row">
+            <div>
+              <div>主题色切换特效</div>
+              <div class="desc">点击日期切换主题时，从点击位置向外扩散的形状</div>
+            </div>
+            <select class="de-select" id="setThemeFx" style="width:190px;max-width:100%;flex:none;">
+              <option value="ripple">水波涟漪</option>
+              <option value="circle">简洁圆</option>
+              <option value="square">方块</option>
+              <option value="hexagon">六边形</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section class="set-section">
         <h3 class="set-section-title">顶部卡片</h3>
         <div class="set-group">
           <h4 class="set-group-title">日月与潮汐</h4>
@@ -634,7 +690,13 @@ var DEFAULT_SETTINGS = {
   showTide: true,
   showTideBig: true,
   showSunMoonCard: true,
-  showTideCard: true
+  showTideCard: true,
+  /* 颜色主题 */
+  colorLeftCard: true,        // 左侧大日期卡跟随节日换色
+  colorRightCell: true,       // 右侧日历日期小卡跟随节日换色
+  colorTheme: true,           // 整体主题跟随节日换色
+  normalTheme: 'theme-tianyi',// 无节日/关闭跟随时使用的常规主题
+  themeFx: 'ripple'           // 主题切换扩散特效：ripple/circle/square/hexagon
 };
 var settings = loadSettings();
 function loadSettings() {
@@ -792,6 +854,416 @@ function festThemeOf(y, m, d) {
   }
   return '';
 }
+
+/* ============================================================
+ * 节日颜色主题
+ * 每个主题都有一组卡片 / 背景 / 文字颜色，统一由强调色和深色底推导，
+ * 保证浅色文字在深色底上可读、强调色上的深色文字也可读。
+ * ============================================================ */
+var THEME_ACCENT = {
+  'theme-national': '#FFD700', 'theme-spring': '#FFD700', 'theme-lantern': '#FFD700',
+  'theme-labour': '#FFD700', 'theme-midautumn': '#FFD98A', 'theme-qingming': '#9FE6C0',
+  'theme-dragon': '#B9ECC9', 'theme-qixi': '#E3C0FF', 'theme-chongyang': '#FFD9A0',
+  'theme-valentine': '#FFA8BC', 'theme-women': '#E6C3EC', 'theme-tree': '#AEE8AE',
+  'theme-youth': '#FFB48F', 'theme-children': '#FFC877', 'theme-party': '#FFC890',
+  'theme-army': '#B9D8B9', 'theme-teacher': '#FFD58C', 'theme-halloween': '#FFA95C',
+  'theme-christmas': '#FFC9A0', 'theme-newyear': '#FFD700', 'theme-mother': '#FFB8CC',
+  'theme-father': '#AECCE8', 'theme-thanksgiving': '#FFC98A', 'theme-laba': '#FFC092',
+  'theme-xiaonian': '#FFD394',
+  'theme-term-xiaohan': '#BFE3F5', 'theme-term-dahan': '#BFE3F5',
+  'theme-term-lichun': '#C8E6A0', 'theme-term-yushui': '#9FD8F5',
+  'theme-term-jingzhe': '#A8E6A0', 'theme-term-chunfen': '#9FE6C0',
+  'theme-term-guyu': '#8FD9A8', 'theme-term-lixia': '#C8E68A',
+  'theme-term-xiaoman': '#E6D98A', 'theme-term-mangzhong': '#E6C86A',
+  'theme-term-xiazhi': '#FFB07A', 'theme-term-xiaoshu': '#FF9E6A',
+  'theme-term-dashu': '#FF8A5C', 'theme-term-liqiu': '#E6C86A',
+  'theme-term-chushu': '#E6B86A', 'theme-term-bailu': '#B8D8F0',
+  'theme-term-qiufen': '#E6D88A', 'theme-term-hanlu': '#F0B87A',
+  'theme-term-shuangjiang': '#A8C8E6', 'theme-term-lidong': '#8FA8C8',
+  'theme-term-xiaoxue': '#B8D8F0', 'theme-term-daxue': '#A8C8E6',
+  'theme-term-dongzhi': '#8FA8E6'
+};
+var THEME_BG = {
+  'theme-national': '#5E0A18', 'theme-spring': '#530A14', 'theme-lantern': '#530A14',
+  'theme-labour': '#530A14', 'theme-midautumn': '#061B30', 'theme-qingming': '#0F3D2A',
+  'theme-dragon': '#14471C', 'theme-qixi': '#2E1A4E', 'theme-chongyang': '#5E2C0A',
+  'theme-valentine': '#4E1C31', 'theme-women': '#3A1C34', 'theme-tree': '#14471E',
+  'theme-youth': '#5C1209', 'theme-children': '#6E3B0C', 'theme-party': '#420A12',
+  'theme-army': '#1A2E1C', 'theme-teacher': '#5E3A0C', 'theme-halloween': '#301406',
+  'theme-christmas': '#06201A', 'theme-newyear': '#0C0C14', 'theme-mother': '#7A3A4C',
+  'theme-father': '#14242E', 'theme-thanksgiving': '#4E2A0A', 'theme-laba': '#44220E',
+  'theme-xiaonian': '#4C100C',
+  'theme-term-xiaohan': '#142E40', 'theme-term-dahan': '#0E2030',
+  'theme-term-lichun': '#2E461C', 'theme-term-yushui': '#1C3448',
+  'theme-term-jingzhe': '#22461C', 'theme-term-chunfen': '#1C462E',
+  'theme-term-guyu': '#144628', 'theme-term-lixia': '#224A16',
+  'theme-term-xiaoman': '#5E4A16', 'theme-term-mangzhong': '#6E4E16',
+  'theme-term-xiazhi': '#6E2E0E', 'theme-term-xiaoshu': '#5E2C14',
+  'theme-term-dashu': '#4E2410', 'theme-term-liqiu': '#5E5216',
+  'theme-term-chushu': '#6E4A16', 'theme-term-bailu': '#2E4258',
+  'theme-term-qiufen': '#6E5816', 'theme-term-hanlu': '#6E3C12',
+  'theme-term-shuangjiang': '#243C50', 'theme-term-lidong': '#1C2636',
+  'theme-term-xiaoxue': '#2E485E', 'theme-term-daxue': '#243C50',
+  'theme-term-dongzhi': '#101630'
+};
+
+function hexToHsl(hex) {
+  hex = String(hex || '#000000').replace('#', '');
+  if (hex.length === 3) hex = hex.charAt(0) + hex.charAt(0) + hex.charAt(1) + hex.charAt(1) + hex.charAt(2) + hex.charAt(2);
+  var r = parseInt(hex.substr(0, 2), 16) / 255;
+  var g = parseInt(hex.substr(2, 2), 16) / 255;
+  var b = parseInt(hex.substr(4, 2), 16) / 255;
+  var max = Math.max(r, g, b), min = Math.min(r, g, b);
+  var h = 0, s = 0, l = (max + min) / 2, d = max - min;
+  if (d !== 0) {
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h /= 6;
+  }
+  return { h: h * 360, s: s * 100, l: l * 100 };
+}
+function clampNum(v, min, max) { return Math.max(min, Math.min(max, v)); }
+function hslCss(h, s, l) {
+  return 'hsl(' + Math.round(h) + ' ' + Math.round(s) + '% ' + Math.round(l) + '%)';
+}
+function hslaCss(h, s, l, a) {
+  return 'hsla(' + Math.round(h) + ', ' + Math.round(s) + '%, ' + Math.round(l) + '%, ' + a + ')';
+}
+function makeTheme(key, name, accent, bg) {
+  var ac = hexToHsl(accent), bc = hexToHsl(bg);
+  var aH = ac.h, aS = ac.s, aL = ac.l;
+  var bH = bc.h, bS = clampNum(bc.s, 16, 58), bL = clampNum(bc.l, 5, 20);
+  var navL = clampNum(bL + 14, 14, 30);
+  /* “今日”标注色：以页面底色为基准向对比色相偏移，保证和普通日期卡、
+   * 节日主题色、暖金色选中态都拉开距离；每个主题各自算出一色。 */
+  var todayH = (bH + 152 + (aH % 17)) % 360;
+  var dAccent = Math.abs(todayH - aH); dAccent = Math.min(dAccent, 360 - dAccent);
+  if (dAccent < 52) todayH = (todayH + 110) % 360;
+  var dGold = Math.abs(todayH - 42); dGold = Math.min(dGold, 360 - dGold);
+  if (dGold < 36) todayH = (todayH + 360 - 78) % 360;
+  /* 主题 key 的轻微扰动：让 50 个主题各自拥有一个不同的“今日”色，
+   * 即使两个节日的底色/强调色很接近，也不会完全撞色。 */
+  var kh = 0;
+  for (var ki = 0; ki < key.length; ki++) kh = (kh * 31 + key.charCodeAt(ki)) % 997;
+  todayH = (todayH + (kh % 19) - 9 + 360) % 360;
+  var todayS = clampNum(bS + 30 + (kh % 7) - 3, 58, 80);
+  var todayL = 64 + (kh % 5);
+  var today = hslCss(todayH, todayS, todayL);
+  return {
+    key: key,
+    name: name,
+    names: [name],
+    accent: accent,
+    bg: bg,
+    today: today,
+    nav: hslCss(bH, bS, navL),
+    tianyi: accent,
+    ice: hslCss(aH, aS, clampNum(aL + 16, 60, 90)),
+    sky: hslCss(aH, aS, clampNum(aL + 9, 55, 84)),
+    cyan: hslCss(aH, aS, clampNum(aL + 5, 50, 80)),
+    cloud: hslCss(bH, clampNum(bS + 8, 24, 46), 94),
+    ink: hslCss(bH, 36, 18),
+    inkDeep: bg,
+    cardBg: hslaCss(aH, aS, clampNum(aL, 45, 78), 0.14),
+    cardSolid: hslaCss(bH, bS, clampNum(bL + 10, 14, 30), 0.92),
+    border: hslaCss(aH, aS, clampNum(aL, 45, 78), 0.22),
+    borderStrong: hslaCss(aH, aS, clampNum(aL, 45, 78), 0.36),
+    shadow: hslaCss(bH, 46, 4, 0.36),
+    shadowSoft: hslaCss(bH, 46, 4, 0.28),
+    bar: hslaCss(bH, bS, clampNum(bL + 5, 8, 24), 0.92),
+    selectBg: hslaCss(bH, bS, clampNum(bL + 15, 16, 34), 0.74),
+    scroll: hslCss(aH, 36, 48),
+    placeholder: hslCss(aH, 26, 66),
+    glow: hslaCss(aH, aS, clampNum(aL, 45, 78), 0.18),
+    cellBg: hslaCss(aH, aS, clampNum(aL, 45, 78), 0.10),
+    cellBorder: hslaCss(aH, aS, clampNum(aL, 45, 78), 0.26),
+    cellChip: hslaCss(aH, aS, clampNum(aL, 45, 78), 0.20),
+    cellText: hslCss(bH, 30, 93),
+    cellMuted: hslaCss(aH, 34, 78, 0.76),
+    faint: hslaCss(aH, aS, clampNum(aL, 45, 78), 0.62),
+    line: hslaCss(aH, aS, clampNum(aL, 45, 78), 0.30),
+    thGlow: hslaCss(aH, aS, clampNum(aL, 45, 78), 0.35),
+    thBorder: hslaCss(aH, aS, clampNum(aL, 45, 78), 0.42)
+  };
+}
+var THEMES = (function () {
+  var map = {};
+  function add(key, name, accent, bg) { map[key] = makeTheme(key, name, accent, bg); }
+  add('theme-tianyi', '天依蓝', '#66CCFF', '#062742');
+  add('theme-shanshan', '山山黄', '#F2C94C', '#1A1406');
+  var seen = {};
+  for (var i = 0; i < FEST_THEME.length; i++) {
+    var f = FEST_THEME[i];
+    if (seen[f.cls]) {
+      if (map[f.cls].names.indexOf(f.name) < 0) map[f.cls].names.push(f.name);
+      continue;
+    }
+    seen[f.cls] = 1;
+    add(f.cls, f.name, THEME_ACCENT[f.cls] || '#BFE3F5', THEME_BG[f.cls] || '#101820');
+  }
+  for (var k in map) map[k].label = map[k].names.join(' / ');
+  /* 默认天依蓝的“今日”固定为暖珊瑚色：与默认蓝色日期卡、暖金选中态
+   * 都能一眼区分；也让根变量的静态兜底值和主题对象保持一致。 */
+  if (map['theme-tianyi']) map['theme-tianyi'].today = '#FF8A75';
+  return map;
+})();
+
+function normalThemeKey() {
+  var k = settings.normalTheme;
+  return (k && THEMES[k]) ? k : 'theme-tianyi';
+}
+function bigDateThemeKey() {
+  var f = settings.colorLeftCard ? festThemeOf(sel.y, sel.m, sel.d) : '';
+  var n = normalThemeKey();
+  return f || (n !== 'theme-tianyi' ? n : '');
+}
+function globalThemeKey() {
+  var f = settings.colorTheme ? festThemeOf(sel.y, sel.m, sel.d) : '';
+  return f || normalThemeKey();
+}
+function cellThemeKey(y, m, d) {
+  var n = normalThemeKey();
+  if (!settings.colorRightCell) return n !== 'theme-tianyi' ? n : '';
+  var f = festThemeOf(y, m, d);
+  return f || (n !== 'theme-tianyi' ? n : '');
+}
+function themeCellAttrs(key) {
+  var th = THEMES[key];
+  if (!th || key === 'theme-tianyi') return '';
+  return ' data-theme="' + key + '" style="' +
+    '--cell-accent:' + th.accent + ';' +
+    '--cell-bg:' + th.cellBg + ';' +
+    '--cell-border:' + th.cellBorder + ';' +
+    '--cell-chip:' + th.cellChip + ';' +
+    '--cell-text:' + th.cellText + ';' +
+    '--cell-muted:' + th.cellMuted + ';' +
+    '--cell-today:' + th.today + ';"';
+}
+var BIG_THEME_VARS = ['--tianyi', '--ice', '--sky', '--cyan', '--cloud',
+  '--th-faint', '--th-line', '--th-glow', '--th-border'];
+function applyBigDateTheme(key) {
+  var bd = $('bigDateCard');
+  if (!bd) return;
+  var th = THEMES[key];
+  if (!th || key === 'theme-tianyi') {
+    for (var i = 0; i < BIG_THEME_VARS.length; i++) bd.style.removeProperty(BIG_THEME_VARS[i]);
+    return;
+  }
+  bd.style.setProperty('--tianyi', th.accent);
+  bd.style.setProperty('--ice', th.ice);
+  bd.style.setProperty('--sky', th.sky);
+  bd.style.setProperty('--cyan', th.cyan);
+  bd.style.setProperty('--cloud', th.cloud);
+  bd.style.setProperty('--th-faint', th.faint);
+  bd.style.setProperty('--th-line', th.line);
+  bd.style.setProperty('--th-glow', th.thGlow);
+  bd.style.setProperty('--th-border', th.thBorder);
+}
+var GLOBAL_THEME_VARS = ['--bg', '--nav', '--tianyi', '--ice', '--sky', '--cyan', '--cloud', '--ink', '--ink-deep',
+  '--card-bg', '--card-solid', '--border', '--border-strong', '--shadow', '--shadow-soft', '--bar',
+  '--select-bg', '--scroll', '--placeholder', '--theme-glow', '--today'];
+function applyGlobalTheme() {
+  var key = globalThemeKey();
+  var root = document.documentElement;
+  var body = document.body;
+  if (key === 'theme-tianyi' || !THEMES[key]) {
+    for (var i = 0; i < GLOBAL_THEME_VARS.length; i++) root.style.removeProperty(GLOBAL_THEME_VARS[i]);
+    body.removeAttribute('data-theme');
+    return;
+  }
+  var th = THEMES[key];
+  root.style.setProperty('--bg', th.bg);
+  root.style.setProperty('--nav', th.nav);
+  root.style.setProperty('--tianyi', th.tianyi);
+  root.style.setProperty('--ice', th.ice);
+  root.style.setProperty('--sky', th.sky);
+  root.style.setProperty('--cyan', th.cyan);
+  root.style.setProperty('--cloud', th.cloud);
+  root.style.setProperty('--ink', th.ink);
+  root.style.setProperty('--ink-deep', th.inkDeep);
+  root.style.setProperty('--card-bg', th.cardBg);
+  root.style.setProperty('--card-solid', th.cardSolid);
+  root.style.setProperty('--border', th.border);
+  root.style.setProperty('--border-strong', th.borderStrong);
+  root.style.setProperty('--shadow', th.shadow);
+  root.style.setProperty('--shadow-soft', th.shadowSoft);
+  root.style.setProperty('--bar', th.bar);
+  root.style.setProperty('--select-bg', th.selectBg);
+  root.style.setProperty('--scroll', th.scroll);
+  root.style.setProperty('--placeholder', th.placeholder);
+  root.style.setProperty('--theme-glow', th.glow);
+  root.style.setProperty('--today', th.today);
+  body.setAttribute('data-theme', key);
+}
+function applyTheme() { applyGlobalTheme(); }
+
+function initThemeSelect() {
+  var el = $('setNormalTheme');
+  if (!el) return;
+  var defaultKeys = ['theme-tianyi', 'theme-shanshan'];
+  var festKeys = [], termKeys = [], seen = {};
+  for (var i = 0; i < FEST_THEME.length; i++) {
+    var key = FEST_THEME[i].cls;
+    if (seen[key]) continue;
+    seen[key] = 1;
+    (key.indexOf('theme-term-') === 0 ? termKeys : festKeys).push(key);
+  }
+  function options(keys) {
+    return keys.map(function (k) {
+      var th = THEMES[k];
+      return th ? '<option value="' + k + '">' + th.label + '</option>' : '';
+    }).join('');
+  }
+  el.innerHTML =
+    '<optgroup label="默认主题">' + options(defaultKeys) + '</optgroup>' +
+    '<optgroup label="节日主题">' + options(festKeys) + '</optgroup>' +
+    '<optgroup label="节气主题">' + options(termKeys) + '</optgroup>';
+}
+
+function themeFxName() {
+  var fx = settings.themeFx;
+  return ['ripple', 'circle', 'square', 'hexagon'].indexOf(fx) >= 0 ? fx : 'ripple';
+}
+
+function themeClipPoly(points) {
+  return 'polygon(' + points.map(function (p) {
+    return p[0].toFixed(1) + 'px ' + p[1].toFixed(1) + 'px';
+  }).join(', ') + ')';
+}
+
+function themeClipWave(cx, cy, radius, amp, phase) {
+  var points = [];
+  var N = 144, lobes = 22;
+  phase = phase || 0;
+  for (var i = 0; i < N; i++) {
+    var a = (i / N) * Math.PI * 2 - Math.PI / 2;
+    /* 主波是细密的水纹，次波让相邻波峰不完全等距，避免机械感；
+     * 相位随关键帧推进，细纹会沿圆周流动，静态时也不会像一个圆。 */
+    var wave = Math.sin(a * lobes + phase) * 0.8 +
+               Math.sin(a * lobes * 1.55 - phase * 1.3) * 0.2;
+    var r = radius + wave * amp;
+    if (r < 0.5) r = 0.5;
+    points.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
+  }
+  return themeClipPoly(points);
+}
+
+function themeClipHex(cx, cy, radius) {
+  var points = [];
+  for (var i = 0; i < 6; i++) {
+    var a = (-90 + i * 60) * Math.PI / 180;
+    points.push([cx + Math.cos(a) * radius, cy + Math.sin(a) * radius]);
+  }
+  return themeClipPoly(points);
+}
+
+/* 计算四种切换形状的裁剪关键帧。新主题快照按这个形状从点击位置展开，
+ * 旧主题始终留在下面，直到新主题完全覆盖后才结束过渡。 */
+function themeRevealFrames(fx, x, y) {
+  var vw = window.innerWidth || 1, vh = window.innerHeight || 1;
+  var farX = Math.max(x, vw - x), farY = Math.max(y, vh - y);
+  var radius = Math.sqrt(farX * farX + farY * farY);
+  var at = x.toFixed(1) + 'px ' + y.toFixed(1) + 'px';
+
+  if (fx === 'square') {
+    var sx = farX + 6, sy = farY + 6, t = 0.5;
+    return {
+      frames: [
+        themeClipPoly([[x - t, y - t], [x + t, y - t], [x + t, y + t], [x - t, y + t]]),
+        themeClipPoly([[x - sx, y - sy], [x + sx, y - sy], [x + sx, y + sy], [x - sx, y + sy]])
+      ],
+      duration: 700
+    };
+  }
+  if (fx === 'hexagon') {
+    var hr = radius * 1.16 + 6;
+    return {
+      frames: [themeClipHex(x, y, 0.5), themeClipHex(x, y, hr)],
+      duration: 760
+    };
+  }
+  if (fx === 'ripple') {
+    /* 振幅按视口半径取 2.4%，并限制在 12–34px：波纹细密、边缘圆润，
+     * 既不会退化成圆形，也不会变成夸张的星芒。四帧让波峰向外流动。 */
+    var amp = Math.max(12, Math.min(34, radius * 0.024));
+    var wr = radius + amp * 1.6 + 8;
+    return {
+      frames: [
+        themeClipWave(x, y, 0.5, 0, 0),
+        themeClipWave(x, y, radius * 0.34, amp * 0.55, 0.9),
+        themeClipWave(x, y, radius * 0.68, amp * 0.92, 1.85),
+        themeClipWave(x, y, wr, amp, 2.7)
+      ],
+      duration: 980
+    };
+  }
+  var cr = radius + 6;
+  return {
+    frames: ['circle(0.5px at ' + at + ')', 'circle(' + cr.toFixed(1) + 'px at ' + at + ')'],
+    duration: 680
+  };
+}
+
+var themeSwitchSeq = 0;
+
+/* 主题切换：用浏览器原生 View Transition 把“新主题页面”作为快照，
+ * 从点击位置用所选形状裁开并盖住旧主题；动画结束前旧主题一直可见。 */
+function playThemeSwitch(x, y, key, updateFn) {
+  if (!THEMES[key]) { updateFn(); return; }
+  if (!document.startViewTransition || !document.documentElement.animate) {
+    updateFn();
+    return;
+  }
+  var frame = themeRevealFrames(themeFxName(), x, y);
+  var seq = ++themeSwitchSeq;
+  var body = document.body;
+  var root = document.documentElement;
+  root.style.setProperty('--vt-x', x + 'px');
+  root.style.setProperty('--vt-y', y + 'px');
+  root.classList.add('vt-theme-switch');
+  body.classList.add('vt-theme-switch');
+
+  var vt;
+  try {
+    vt = document.startViewTransition(function () { updateFn(); });
+  } catch (e) {
+    root.classList.remove('vt-theme-switch');
+    body.classList.remove('vt-theme-switch');
+    root.style.removeProperty('--vt-x');
+    root.style.removeProperty('--vt-y');
+    updateFn();
+    return;
+  }
+
+  function done() {
+    if (seq !== themeSwitchSeq) return;
+    root.classList.remove('vt-theme-switch');
+    body.classList.remove('vt-theme-switch');
+    root.style.removeProperty('--vt-x');
+    root.style.removeProperty('--vt-y');
+  }
+  vt.ready.then(function () {
+    if (seq !== themeSwitchSeq) return;
+    try {
+      var anim = document.documentElement.animate(
+        { clipPath: frame.frames },
+        {
+          duration: frame.duration,
+          easing: 'cubic-bezier(0.55, 0.06, 0.18, 1)',
+          pseudoElement: '::view-transition-new(root)',
+          fill: 'both'
+        }
+      );
+      anim.finished.then(done, done);
+    } catch (e) {
+      done();
+    }
+  }).catch(done);
+  vt.finished.then(done, done);
+}
+
 
 /* ---------- 星座 ---------- */
 function zodiacOf(m, d) {
@@ -1097,12 +1569,13 @@ function renderSidebar() {
       (settings.showFoLi ? '佛历 ' + foLiYearOf(sel.y) + ' 年 · ' + lunarBriefTxt : '') +
       '</div>';
   }
-  var festTheme = festThemeOf(sel.y, sel.m, sel.d);
+  var festTheme = bigDateThemeKey();
   var springTideHtml = '';
   if (settings.showTideBig && !lunar.outOfRange && isSpringTide(lunar.lDay)) {
     springTideHtml = '<div class="spring-tide">今日有天文大潮</div>';
   }
   $('bigDateCard').className = 'panel big-date' + (festTheme ? ' ' + festTheme : '');
+  applyBigDateTheme(festTheme);
   $('bigDateCard').innerHTML =
     '<div class="week">星期' + L.WEEK_CN[info.week] + '</div>' +
     '<div class="day">' + sel.d + '</div>' +
@@ -1820,16 +2293,16 @@ function birthExportData() {
       data.sections.push({
         key: 'fame',
         title: '名人',
-        tone: '#FFD98A',
+        tone: 'accent',
         items: cbs.map(function (c) {
           var field = (c.field || '') + (c.y ? ' · ' + c.y : '');
           return {
             text: (field ? field + ' ' : '') + c.name,
-            tone: '#E0F5FF',
+            tone: 'text',
             parts: [
-              { t: field, color: '#FFD98A', size: 13 },
-              { t: field ? '  ' : '', color: '#E0F5FF', size: 13 },
-              { t: c.name, color: '#E0F5FF', size: 14, bold: true }
+              { t: field, color: 'accent', size: 13 },
+              { t: field ? '  ' : '', color: 'text', size: 13 },
+              { t: c.name, color: 'text', size: 14, bold: true }
             ]
           };
         })
@@ -1842,7 +2315,7 @@ function birthExportData() {
       data.sections.push({
         key: 'char',
         title: '二次元角色',
-        tone: '#66CCFF',
+        tone: 'soft',
         items: bds.map(function (b) {
           var work = b.work || '';
           var suffix = b.cal === 'lunar'
@@ -1850,12 +2323,12 @@ function birthExportData() {
             : ' 的生日';
           return {
             text: (work ? work + ' ' : '') + b.name + suffix,
-            tone: '#E0F5FF',
+            tone: 'text',
             parts: [
-              { t: work, color: '#88DDFF', size: 13 },
-              { t: work ? '  ' : '', color: '#E0F5FF', size: 13 },
-              { t: b.name, color: '#E0F5FF', size: 14, bold: true },
-              { t: suffix, color: '#E0F5FF', size: 14 }
+              { t: work, color: 'soft', size: 13 },
+              { t: work ? '  ' : '', color: 'text', size: 13 },
+              { t: b.name, color: 'text', size: 14, bold: true },
+              { t: suffix, color: 'text', size: 14 }
             ]
           };
         })
@@ -1874,7 +2347,7 @@ function birthExportData() {
       return friendExportItem(f, 'lunar');
     }));
     if (fitems.length) {
-      data.sections.push({ key: 'friend', title: '亲友', tone: '#FFB86B', items: fitems });
+      data.sections.push({ key: 'friend', title: '亲友', tone: 'warm', items: fitems });
     }
   }
   return data;
@@ -1884,12 +2357,12 @@ function friendExportItem(f, kind) {
   var tag = f.cls ? f.role + '（' + f.cls + '）' : (f.role || '');
   var suffix = friendBirthSuffix(f, kind);
   var sep = friendAgeOf(f) === null ? ' ' : '';
-  var tone = kind === 'lunar' ? '#FFD700' : '#FFE3AE';
+  var tone = kind === 'lunar' ? 'warm' : 'text';
   return {
     text: (tag ? tag + sep : '') + f.name + suffix,
     tone: tone,
     parts: [
-      { t: tag, color: '#FFB86B', size: 13 },
+      { t: tag, color: 'warm', size: 13 },
       { t: tag ? sep : '', color: tone, size: 13 },
       { t: f.name, color: tone, size: 14, bold: true },
       { t: suffix, color: tone, size: 14 }
@@ -1925,11 +2398,43 @@ function birthCanvasFont(size, bold) {
   return (bold ? '600 ' : '') + size + 'px "LXGW WenKai", "Kaiti SC", "Microsoft YaHei", sans-serif';
 }
 
+/* 生日导出图使用当前页面正在显示的主题（节日主题优先），
+ * 不再固定使用深蓝/青色，避免换主题后导出图仍是默认蓝色。 */
+function birthExportThemeKey() {
+  var f = '';
+  if (settings.colorLeftCard || settings.colorRightCell || settings.colorTheme) {
+    f = festThemeOf(sel.y, sel.m, sel.d);
+  }
+  return f || normalThemeKey();
+}
+
+function birthExportPalette() {
+  var th = THEMES[birthExportThemeKey()] || THEMES['theme-tianyi'];
+  return {
+    bg: th.bg,
+    panel: th.cardSolid,
+    border: th.borderStrong,
+    line: th.border,
+    accent: th.tianyi,
+    title: th.ice,
+    text: th.cloud,
+    soft: th.sky,
+    muted: th.placeholder,
+    warm: th.today,
+    shadow: th.shadow
+  };
+}
+
+function birthExportColor(token, p) {
+  if (!token) return p.text;
+  return p[token] || token;
+}
+
 function layoutParts(ctx, parts, maxWidth) {
   var lines = [], line = [], x = 0;
   function addChar(ch, part) {
     var size = part.size || 14;
-    var color = part.color || '#E0F5FF';
+    var color = part.color || 'text';
     var bold = !!part.bold;
     var last = line[line.length - 1];
     if (last && last.color === color && last.size === size && last.bold === bold) {
@@ -1961,11 +2466,11 @@ function layoutParts(ctx, parts, maxWidth) {
   return lines;
 }
 
-function drawRuns(ctx, line, x, y) {
+function drawRuns(ctx, line, x, y, palette) {
   for (var i = 0; i < line.length; i++) {
     var r = line[i];
     ctx.font = birthCanvasFont(r.size, r.bold);
-    ctx.fillStyle = r.color;
+    ctx.fillStyle = birthExportColor(r.color, palette);
     ctx.fillText(r.t, x, y);
     x += ctx.measureText(r.t).width;
   }
@@ -1998,6 +2503,7 @@ function dashedLine(ctx, x1, y, x2, color) {
 }
 
 function birthExportImage(data, stamp) {
+  var palette = birthExportPalette();
   var W = 390, panelX = 8, panelW = 374, padX = 20;
   var contentX = panelX + padX;
   var contentW = panelW - padX * 2;
@@ -2029,42 +2535,45 @@ function birthExportImage(data, stamp) {
   canvas.height = H * scale;
   var ctx = canvas.getContext('2d');
   ctx.scale(scale, scale);
-  ctx.fillStyle = '#052844';
+  ctx.fillStyle = palette.bg;
   ctx.fillRect(0, 0, W, H);
   ctx.save();
-  ctx.shadowColor = 'rgba(3, 21, 38, 0.42)';
+  ctx.shadowColor = palette.shadow;
   ctx.shadowBlur = 12;
   ctx.shadowOffsetY = 4;
   roundRectPath(ctx, panelX, panelX, panelW, H - 16, 16);
-  ctx.fillStyle = '#294F67';
+  ctx.fillStyle = palette.panel;
   ctx.fill();
   ctx.restore();
-  ctx.strokeStyle = '#336582';
+  ctx.strokeStyle = palette.border;
   ctx.lineWidth = 1;
   roundRectPath(ctx, panelX + 0.5, panelX + 0.5, panelW - 1, H - 17, 16);
   ctx.stroke();
   var titleBase = panelX + 16 + 18;
   ctx.beginPath();
   ctx.arc(contentX + 4.5, titleBase - 7, 4.5, 0, Math.PI * 2);
-  ctx.fillStyle = '#66CCFF';
+  ctx.fillStyle = palette.accent;
   ctx.fill();
   ctx.font = birthCanvasFont(17);
-  ctx.fillStyle = '#BBEEFF';
+  ctx.fillStyle = palette.title;
   ctx.fillText('今日生日', contentX + 13, titleBase);
+  ctx.save();
+  ctx.globalAlpha = 0.7;
   ctx.font = birthCanvasFont(11);
-  ctx.fillStyle = 'rgba(187, 238, 255, 0.55)';
+  ctx.fillStyle = palette.muted;
   ctx.textAlign = 'right';
   ctx.fillText('名人 · 角色', panelX + panelW - padX, titleBase);
   ctx.textAlign = 'left';
+  ctx.restore();
   var cursor = bodyTop;
   sections.forEach(function (sec, idx) {
     if (sec.key === 'friend') {
       cursor += 12;
-      dashedLine(ctx, contentX, cursor, contentX + contentW, 'rgba(255, 208, 128, 0.25)');
+      dashedLine(ctx, contentX, cursor, contentX + contentW, palette.line);
       cursor += 10;
     }
-    var dotColor = sec.key === 'fame' ? '#FFD98A' : (sec.key === 'char' ? '#66CCFF' : '#FFB86B');
-    var subColor = sec.key === 'char' ? '#BBEEFF' : '#FFE3AE';
+    var dotColor = sec.key === 'fame' ? palette.accent : (sec.key === 'char' ? palette.soft : palette.warm);
+    var subColor = palette.title;
     ctx.beginPath();
     ctx.arc(contentX + 3, cursor + 8, 3, 0, Math.PI * 2);
     ctx.fillStyle = dotColor;
@@ -2079,17 +2588,17 @@ function birthExportImage(data, stamp) {
       if (sec.key === 'friend') {
         ctx.beginPath();
         ctx.arc(contentX + 4, cursor + it.rowH / 2, 2.5, 0, Math.PI * 2);
-        ctx.fillStyle = '#FFB86B';
+        ctx.fillStyle = palette.warm;
         ctx.fill();
         lineY = cursor + (it.rowH - it.lines.length * 21) / 2 + 16;
       } else {
         lineY = cursor + 22;
       }
       for (var li = 0; li < it.lines.length; li++) {
-        drawRuns(ctx, it.lines[li], textX, lineY + li * 21);
+        drawRuns(ctx, it.lines[li], textX, lineY + li * 21, palette);
       }
       if (sec.key !== 'friend' && idx < sec.items.length - 1) {
-        dashedLine(ctx, contentX, cursor + it.rowH, contentX + contentW, 'rgba(102, 204, 255, 0.18)');
+        dashedLine(ctx, contentX, cursor + it.rowH, contentX + contentW, palette.line);
       }
       cursor += it.rowH;
     });
@@ -2456,6 +2965,8 @@ function renderMonth() {
     if (d === today.d && m === today.m && y === today.y) cls += ' today';
     if (d === sel.d && m === sel.m && y === sel.y) cls += ' selected';
     if (info.week === 0 || info.week === 6) cls += ' weekend';
+    var cellTheme = cellThemeKey(y, m, d);
+    var cellAttrs = cellTheme ? themeCellAttrs(cellTheme) : '';
     var lunarText = '';
     if (settings.showLunar) {
       lunarText = info.term ? info.term
@@ -2490,7 +3001,7 @@ function renderMonth() {
         }
       }
     }
-    html += '<div class="' + cls + '" data-y="' + y + '" data-m="' + m + '" data-d="' + d + '">' +
+    html += '<div class="' + cls + '"' + cellAttrs + ' data-y="' + y + '" data-m="' + m + '" data-d="' + d + '">' +
       '<div class="d">' + d + '</div>' +
       '<div class="lunar">' + lunarText + '</div>' +
       fbMark +
@@ -2691,12 +3202,21 @@ $('calWrap').addEventListener('click', function (e) {
   if (!t) return;
   var y = +t.dataset.y, m = t.dataset.m ? +t.dataset.m : 0, d = t.dataset.d ? +t.dataset.d : 0;
   if (t.classList.contains('cal-cell')) {
+    /* 主题切换：新主题从被点击的日期卡向外揭开，动画本身完成换色 */
+    var oldThemeKey = globalThemeKey();
+    var nextThemeKey = (settings.colorTheme ? (festThemeOf(y, m, d) || normalThemeKey()) : normalThemeKey());
+    var rx = e.clientX, ry = e.clientY, rect = t.getBoundingClientRect();
+    if (!rx && !ry) { rx = rect.left + rect.width / 2; ry = rect.top + rect.height / 2; }
     sel.y = y; sel.m = m; sel.d = d;
     /* 点击暗色的上月/下月日期：跳转到对应月份 */
     if (t.classList.contains('ghost')) {
       view.mode = 'month'; view.year = y; view.month = m;
     }
-    renderAll();
+    if (oldThemeKey !== nextThemeKey) {
+      playThemeSwitch(rx, ry, nextThemeKey, renderAll);
+    } else {
+      renderAll();
+    }
   } else if (t.classList.contains('month-card') || t.classList.contains('months-row')) {
     view.mode = 'month'; view.year = y; view.month = m;
     syncTabs(); renderAll();
@@ -2990,6 +3510,12 @@ function syncSettingsUI() {
   $('setTarot').checked = settings.showTarot;
   $('setTarotDaily').checked = settings.showTarotDaily;
   $('setTarotSpread').checked = settings.showTarotSpread;
+  $('setColorLeftCard').checked = settings.colorLeftCard;
+  $('setColorRightCell').checked = settings.colorRightCell;
+  $('setColorTheme').checked = settings.colorTheme;
+  $('setNormalTheme').value = normalThemeKey();
+  $('setThemeFx').value = (['ripple', 'circle', 'square', 'hexagon'].indexOf(settings.themeFx) >= 0)
+    ? settings.themeFx : 'ripple';
   $('modeAuto').classList.toggle('active', TimeSrc.mode === 'auto');
   $('modeLocal').classList.toggle('active', TimeSrc.mode === 'local');
   updateLunarDetailSubs();
@@ -3030,7 +3556,8 @@ var SET_KEY = {
   setDetailFest: 'showDetailFest', setDetailMoon: 'showDetailMoon',
   setDetailMansion: 'showDetailMansion', setLiuYao: 'showLiuYao',
   setShen: 'showShen', setDetailLuckHour: 'showDetailLuckHour', setPengZu: 'showPengZu', setTaoLi: 'showTaoLi', setFoLi: 'showFoLi',
-  setDetailSun: 'showDetailSun', setDetailMoonRise: 'showDetailMoonRise', setTide: 'showTide', setTideBig: 'showTideBig'
+  setDetailSun: 'showDetailSun', setDetailMoonRise: 'showDetailMoonRise', setTide: 'showTide', setTideBig: 'showTideBig',
+  setColorLeftCard: 'colorLeftCard', setColorRightCell: 'colorRightCell', setColorTheme: 'colorTheme'
 };
 for (var sk in SET_KEY) {
   (function (id, key) {
@@ -3048,6 +3575,16 @@ $('setBirthLayout').addEventListener('change', function () {
   settings.birthLayout = this.value;
   saveSettings();
   extApplyBirthLayout();
+});
+$('setNormalTheme').addEventListener('change', function () {
+  settings.normalTheme = this.value;
+  saveSettings();
+  renderAll();
+});
+$('setThemeFx').addEventListener('change', function () {
+  var v = this.value;
+  settings.themeFx = (['ripple', 'circle', 'square', 'hexagon'].indexOf(v) >= 0) ? v : 'ripple';
+  saveSettings();
 });
 
 function setMode(mode) {
@@ -4450,7 +4987,16 @@ function toast(msg) {
 
 /* ---------- 启动 ---------- */
 function renderAll() {
-  /* 切换过渡动画：内容重绘期间轻微淡化，随后平滑恢复 */
+  /* 先应用整体主题，再重绘内容 */
+  applyTheme();
+  /* 主题切换由 View Transition 负责过渡，重绘时不要额外淡化页面，
+     否则快照会拍到半透明状态，出现整页发暗。 */
+  if (document.body.classList.contains('vt-theme-switch')) {
+    renderSidebar();
+    renderContent();
+    return;
+  }
+  /* 普通切换过渡动画：内容重绘期间轻微淡化，随后平滑恢复 */
   var sb = $('sidebar'), cw = $('calWrap');
   sb.classList.add('animating');
   cw.classList.add('animating');
@@ -4465,20 +5011,49 @@ function renderAll() {
 TimeSrc.mode = settings.timeMode;
 extLoad();
 initSel();
+initThemeSelect();
 syncSettingsUI();
 updateTimeBadge();
 renderAll();
 TimeSrc.detect();
 
-/* 跨天检测 */
-setInterval(function () {
-  var oldKey = dateKey(today.y, today.m, today.d);
-  refreshToday();
-  if (dateKey(today.y, today.m, today.d) !== oldKey) {
-    renderAll();
-    toast('已是新的一天：' + today.m + '月' + today.d + '日');
+/* 跨天检测：如果用户正停在“今天”，把选中日期一起推进到新的一天，
+ * 并以旧“今天”卡片为起点播放主题切换，避免页面停在新日期却仍是昨天的主题。 */
+function todayCardCenter() {
+  var el = document.querySelector('.cal-cell.today[data-y]');
+  if (el) {
+    var r = el.getBoundingClientRect();
+    if (r.width || r.height) return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   }
-}, 30000);
+  return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+}
+function rolloverDay() {
+  var oldKey = dateKey(today.y, today.m, today.d);
+  var oldTheme = globalThemeKey();
+  var wasSelToday = (sel.y === today.y && sel.m === today.m && sel.d === today.d);
+  var origin = todayCardCenter();
+  refreshToday();
+  if (dateKey(today.y, today.m, today.d) === oldKey) return false;
+
+  if (wasSelToday) {
+    sel.y = today.y; sel.m = today.m; sel.d = today.d;
+    view.year = today.y; view.month = today.m;
+    if (view.mode === 'month') syncTabs();
+  }
+  var newTheme = globalThemeKey();
+  if (wasSelToday && oldTheme !== newTheme) {
+    playThemeSwitch(origin.x, origin.y, newTheme, renderAll);
+  } else {
+    renderAll();
+  }
+  toast('已是新的一天：' + today.m + '月' + today.d + '日');
+  return true;
+}
+setInterval(rolloverDay, 30000);
+document.addEventListener('visibilitychange', function () {
+  if (!document.hidden) rolloverDay();
+});
+window.addEventListener('focus', rolloverDay);
 
 /* 时柱 + 今日吉时自动刷新（随当前时辰/时刻更新） */
 setInterval(function () {

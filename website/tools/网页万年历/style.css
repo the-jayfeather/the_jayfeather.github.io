@@ -25,6 +25,7 @@
   --select-bg: rgba(40, 70, 105, 0.6);
   --scroll: #44688C;
   --placeholder: #739CBF;
+  --today: #FF8A75;
   --warn-bg: rgba(255, 168, 148, 0.78);
   --radius: 18px;
 }
@@ -34,6 +35,7 @@
 html {
   height: 100%;
   scroll-padding-top: 80px;
+  background: var(--bg);
 }
 
 body {
@@ -979,9 +981,10 @@ body {
 .cal-cell.ghost:not(.today):not(.selected) .lunar { color: rgba(115, 156, 191, 0.6); }
 .cal-cell.ghost:hover:not(.today):not(.selected) { opacity: 0.8; background: rgba(102, 204, 255, 0.10); }
 .cal-cell.today {
-  border-color: var(--tianyi);
-  background: rgba(102, 204, 255, 0.20);
-  box-shadow: 0 0 14px rgba(102, 204, 255, 0.28) inset, 0 0 8px rgba(102, 204, 255, 0.35);
+  border-color: var(--today);
+  background: color-mix(in srgb, var(--today) 22%, transparent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--today) 30%, transparent) inset,
+              0 0 8px color-mix(in srgb, var(--today) 36%, transparent);
 }
 .cal-cell.today .d { color: #FFFFFF; }
 .cal-cell.today::after {
@@ -992,7 +995,7 @@ body {
   line-height: 1;
   padding: 2px 5px;
   border-radius: 9999px;
-  background: var(--tianyi);
+  background: var(--today);
   color: var(--ink-deep);
   font-weight: bold;
 }
@@ -1046,7 +1049,7 @@ body {
   overflow: hidden;
 }
 .mini-cal .mc-day.blank { color: transparent; }
-.mini-cal .mc-day.today { background: var(--tianyi); color: var(--ink-deep); font-weight: bold; }
+.mini-cal .mc-day.today { background: var(--today); color: var(--ink-deep); font-weight: bold; }
 .mini-cal .mc-day.hl { color: var(--tianyi); font-weight: bold; }
 .mini-cal .mc-day.term { color: var(--cyan); }
 
@@ -2386,4 +2389,332 @@ body {
   text-align: center;
   font-size: 13px;
   color: rgba(190, 214, 236, 0.6);
+}
+
+/* ============================================================
+ * 节日颜色主题
+ * ============================================================ */
+body {
+  transition: background-color 0.45s ease, color 0.45s ease;
+}
+body[data-theme] {
+  background:
+    radial-gradient(1100px 520px at 50% -12%, var(--theme-glow), transparent 70%),
+    var(--bg);
+}
+body[data-theme] .navbar { background: var(--bar); }
+body[data-theme] .panel { border-color: var(--border); }
+body[data-theme] .cal-cell.today:not([data-theme]) {
+  border-color: var(--today);
+  background: color-mix(in srgb, var(--today) 22%, transparent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--today) 30%, transparent) inset,
+              0 0 8px color-mix(in srgb, var(--today) 36%, transparent);
+}
+body[data-theme] .cal-cell.today:not([data-theme])::after {
+  background: var(--today);
+  color: var(--ink-deep);
+}
+body[data-theme] .cal-cell:not([data-theme]) .mk {
+  background: color-mix(in srgb, var(--tianyi) 22%, transparent);
+  color: var(--ice);
+}
+body[data-theme] .cal-cell:not([data-theme]) .mk.holiday {
+  background: color-mix(in srgb, #FFA894 28%, transparent);
+  color: #FFD3C7;
+}
+body[data-theme] .cal-cell:not([data-theme]) .mk.term {
+  background: color-mix(in srgb, var(--tianyi) 18%, transparent);
+  color: var(--cyan);
+}
+body[data-theme] .cal-cell:not([data-theme]) .fb-badge {
+  background: color-mix(in srgb, var(--tianyi) 20%, transparent);
+  border-color: color-mix(in srgb, var(--tianyi) 35%, transparent);
+  color: var(--ice);
+}
+body[data-theme] .search-input:focus {
+  border-color: var(--tianyi);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tianyi) 20%, transparent);
+}
+body[data-theme] .cal-cell:not([data-theme]):not(.ghost):not(.blank):not(.today):not(.selected) {
+  background: color-mix(in srgb, var(--ice) 7%, transparent);
+}
+body[data-theme] .cal-cell:not([data-theme]):not(.ghost):not(.blank):not(.today):not(.selected):hover {
+  background: color-mix(in srgb, var(--tianyi) 16%, transparent);
+}
+body[data-theme] .mc-day:not([data-theme]):not(.today) {
+  background: color-mix(in srgb, var(--ice) 6%, transparent);
+}
+
+/* 左侧天象 / 潮汐面板随整体主题换色 */
+body[data-theme] .sky-panel {
+  background: linear-gradient(168deg,
+    color-mix(in srgb, var(--tianyi) 14%, transparent),
+    color-mix(in srgb, var(--bg) 82%, transparent));
+  border-color: var(--border);
+  box-shadow: 0 8px 24px var(--shadow);
+}
+body[data-theme] .sky-panel .panel-title { color: var(--ice); }
+body[data-theme] .sky-panel .sm-line,
+body[data-theme] .sky-panel .sm-phase,
+body[data-theme] .sky-panel .sm-v { color: var(--cloud); }
+body[data-theme] .sky-panel .sm-k,
+body[data-theme] .sky-panel .sm-illum,
+body[data-theme] .sky-panel .tide-port,
+body[data-theme] .sky-panel .tide-foot { color: var(--placeholder); }
+
+/* 设置 / 搜索抽屉也跟随整体主题 */
+body[data-theme] .modal {
+  background: color-mix(in srgb, var(--bg) 88%, var(--nav) 12%);
+  border-color: var(--border-strong);
+}
+body[data-theme] .modal-mask {
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+}
+body[data-theme] #modalMask .modal-foot {
+  background: var(--bar);
+  border-top-color: var(--border);
+}
+body[data-theme] .set-section-title { border-bottom-color: var(--border); }
+body[data-theme] .set-group {
+  background: color-mix(in srgb, var(--bg) 76%, var(--nav) 24%);
+  border-color: var(--border);
+}
+body[data-theme] .set-group-title { border-bottom-color: var(--border); }
+
+/* 左侧大日期卡的主题切换过渡 */
+.big-date {
+  transition: background 0.45s ease, border-color 0.45s ease, box-shadow 0.45s ease;
+}
+
+/* 山山黄：以诗岸的暖黄 / 墨黑为基调 */
+.big-date.theme-shanshan {
+  --sky: #FFE9A3; --tianyi: #F2C94C; --cloud: #FFF7D6; --cyan: #F7D97A; --ice: #FFF0BF;
+  --th-faint: rgba(255, 239, 170, 0.64);
+  --th-line: rgba(242, 201, 76, 0.30);
+  --th-glow: rgba(242, 201, 76, 0.38);
+  --th-border: rgba(242, 201, 76, 0.42);
+  background: linear-gradient(160deg, #4A3A08 0%, #2A2105 55%, #141002 100%);
+  border: 1px solid var(--th-border);
+  box-shadow: 0 6px 22px rgba(60, 45, 5, 0.5);
+}
+
+/* 月历日期小卡片：按当天节日取色 */
+.cal-cell[data-theme] {
+  background: var(--cell-bg);
+  border-color: var(--cell-border);
+}
+.cal-cell[data-theme] .d { color: var(--cell-accent); }
+.cal-cell[data-theme] .lunar { color: var(--cell-muted); }
+.cal-cell[data-theme] .mk {
+  background: var(--cell-chip);
+  color: var(--cell-text);
+}
+.cal-cell[data-theme] .mk.holiday {
+  background: var(--cell-chip);
+  color: var(--cell-text);
+}
+.cal-cell[data-theme] .mk.term {
+  background: var(--cell-chip);
+  color: var(--cell-accent);
+}
+.cal-cell[data-theme] .fb-badge {
+  background: var(--cell-chip);
+  border-color: var(--cell-border);
+  color: var(--cell-text);
+}
+.cal-cell[data-theme]:hover {
+  background: color-mix(in srgb, var(--cell-accent) 18%, transparent);
+}
+.cal-cell[data-theme].today {
+  border-color: var(--cell-today);
+  background: color-mix(in srgb, var(--cell-today) 22%, transparent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--cell-today) 30%, transparent) inset,
+              0 0 8px color-mix(in srgb, var(--cell-today) 36%, transparent);
+}
+.cal-cell[data-theme].today .d { color: #FFFFFF; }
+.cal-cell[data-theme].today::after {
+  background: var(--cell-today);
+  color: var(--ink-deep);
+}
+.cal-cell[data-theme].selected:not(.today) {
+  border: 2px solid #FFD98A;
+  background: rgba(255, 208, 128, 0.13);
+  box-shadow: 0 0 10px rgba(255, 208, 128, 0.18) inset;
+}
+.cal-cell[data-theme].selected:not(.today) .d { color: #FFE3AE; }
+.cal-cell[data-theme].selected:not(.today) .lunar { color: rgba(255, 227, 174, 0.72); }
+
+/* 年视图不逐日换色，保持小日历整体统一，但卡片底色仍跟随整体主题 */
+
+/* ============================================================
+ * 全页面 / 浮层主题覆盖
+ * 年、十年、世纪视图、设置与搜索抽屉、外置表编辑、导出菜单、塔罗等
+ * 原先写死的蓝色表面统一改用当前主题变量，避免切换主题后仍残留蓝色。
+ * ============================================================ */
+body[data-theme] .month-card,
+body[data-theme] .year-card,
+body[data-theme] .decade-card {
+  background: color-mix(in srgb, var(--ice) 6%, transparent);
+  border-color: var(--border);
+}
+body[data-theme] .month-card:hover,
+body[data-theme] .year-card:hover,
+body[data-theme] .decade-card:hover {
+  background: color-mix(in srgb, var(--tianyi) 14%, transparent);
+  border-color: var(--border-strong);
+}
+body[data-theme] .months-row:hover,
+body[data-theme] .drow:hover {
+  background: color-mix(in srgb, var(--tianyi) 14%, transparent);
+}
+body[data-theme] .months-row.cur-month,
+body[data-theme] .drow.cur-y,
+body[data-theme] .decade-card.is-cur {
+  background: color-mix(in srgb, var(--tianyi) 18%, transparent);
+}
+body[data-theme] .decade-card.is-cur { border-color: var(--tianyi); }
+body[data-theme] .view-tab:hover,
+body[data-theme] .tool-btn:hover {
+  background: color-mix(in srgb, var(--tianyi) 18%, transparent);
+}
+body[data-theme] .history-size-btn {
+  background: color-mix(in srgb, var(--tianyi) 10%, transparent);
+  border-color: var(--border-strong);
+}
+body[data-theme] .history-size-btn:hover {
+  background: color-mix(in srgb, var(--tianyi) 22%, transparent);
+  border-color: var(--tianyi);
+}
+body[data-theme] .history-nav {
+  background: color-mix(in srgb, var(--bg) 76%, var(--nav) 24%);
+  border-color: var(--border-strong);
+}
+body[data-theme] .history-nav:hover {
+  background: color-mix(in srgb, var(--tianyi) 18%, transparent);
+  border-color: var(--border-strong);
+}
+body[data-theme] .yi-label.yi {
+  background: color-mix(in srgb, var(--tianyi) 90%, transparent);
+  color: var(--ink-deep);
+}
+
+/* 设置 · 关于卡片 */
+body[data-theme] .brand-icon {
+  background: color-mix(in srgb, var(--tianyi) 18%, transparent);
+  border-color: var(--border-strong);
+}
+body[data-theme] .brand-sub,
+body[data-theme] .panel-title .tiny-tag,
+body[data-theme] .bagua-method { color: var(--placeholder); }
+body[data-theme] .about-group {
+  background: color-mix(in srgb, var(--ice) 6%, transparent);
+  border-color: var(--border);
+}
+body[data-theme] .about-icon {
+  background: color-mix(in srgb, var(--tianyi) 18%, transparent);
+  border-color: var(--border-strong);
+  color: var(--sky);
+}
+body[data-theme] .about-line a { border-bottom-color: var(--border-strong); }
+
+/* 生日导出按钮与浮层菜单 */
+body[data-theme] .birth-export-btn {
+  background: color-mix(in srgb, var(--tianyi) 12%, transparent);
+  border-color: var(--border-strong);
+  color: var(--sky);
+}
+body[data-theme] .birth-export-btn:hover {
+  background: color-mix(in srgb, var(--tianyi) 24%, transparent);
+  border-color: var(--tianyi);
+  color: var(--ice);
+}
+body[data-theme] .birth-export-menu {
+  background: color-mix(in srgb, var(--bg) 96%, var(--nav) 4%);
+  border-color: var(--border-strong);
+  box-shadow: 0 10px 28px var(--shadow);
+}
+body[data-theme] .birth-export-menu button:hover {
+  background: color-mix(in srgb, var(--tianyi) 18%, transparent);
+}
+
+/* 搜索面板 */
+body[data-theme] .search-filters {
+  background: color-mix(in srgb, var(--ice) 6%, transparent);
+  border-color: var(--border);
+}
+body[data-theme] .search-item:hover {
+  background: color-mix(in srgb, var(--tianyi) 14%, transparent);
+}
+body[data-theme] .si-type {
+  background: color-mix(in srgb, var(--tianyi) 16%, transparent);
+  color: var(--tianyi);
+}
+
+/* 外置生日 / 节日表编辑抽屉 */
+body[data-theme] #dataEditMask .de-drawer {
+  background: color-mix(in srgb, var(--bg) 90%, var(--nav) 10%);
+  box-shadow: -16px 0 50px var(--shadow);
+}
+body[data-theme] .de-note {
+  background: color-mix(in srgb, var(--ice) 7%, transparent);
+  border-color: var(--border-strong);
+}
+body[data-theme] .de-note code {
+  background: color-mix(in srgb, var(--tianyi) 14%, transparent);
+}
+body[data-theme] .de-snack-inner {
+  background: color-mix(in srgb, var(--bg) 88%, var(--nav) 12%);
+  border-color: var(--border-strong);
+}
+body[data-theme] .de-snack-outer::before {
+  background: conic-gradient(from 0deg,
+    transparent 0deg,
+    color-mix(in srgb, var(--tianyi) 90%, transparent) 5deg,
+    color-mix(in srgb, var(--tianyi) 55%, transparent) 20deg,
+    color-mix(in srgb, var(--tianyi) 55%, transparent) calc(var(--prog) - 15deg),
+    color-mix(in srgb, var(--tianyi) 90%, transparent) calc(var(--prog) - 5deg),
+    transparent var(--prog));
+}
+
+/* 塔罗 · 冲煞等左侧卡片细节 */
+body[data-theme] .tarot-card {
+  background: linear-gradient(160deg,
+    color-mix(in srgb, var(--tianyi) 12%, transparent),
+    color-mix(in srgb, var(--bg) 76%, var(--nav) 24%));
+}
+body[data-theme] .tarot-card .tori.upright {
+  background: color-mix(in srgb, var(--tianyi) 22%, transparent);
+  color: var(--cyan);
+}
+body[data-theme] .tarot-daily { border-bottom-color: var(--border); }
+body[data-theme] .chong-item {
+  background: color-mix(in srgb, var(--tianyi) 10%, transparent);
+  border-color: color-mix(in srgb, var(--tianyi) 20%, transparent);
+}
+
+/* ============================================================
+ * 主题切换扩散动画
+ * 使用 View Transition：旧主题页面留在下层，新主题页面作为快照
+ * 从点击位置按所选形状展开并盖住旧主题；动画结束前不会提前换色。
+ * ============================================================ */
+::view-transition-group(root),
+::view-transition-image-pair(root),
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none !important;
+  mix-blend-mode: normal;
+  opacity: 1;
+}
+::view-transition-old(root) { z-index: 1; }
+::view-transition-new(root) { z-index: 2; }
+
+/* 动画开始前先只露出点击点，避免新主题快照在 vt.ready 之前整页闪现 */
+html.vt-theme-switch::view-transition-new(root) {
+  clip-path: circle(0.5px at var(--vt-x, 50%) var(--vt-y, 50%));
+}
+
+/* 快照生成期间关闭页面内过渡，确保新快照拿到的就是新主题最终配色 */
+body.vt-theme-switch,
+body.vt-theme-switch * {
+  transition: none !important;
 }
