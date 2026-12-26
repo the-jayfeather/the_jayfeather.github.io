@@ -71,6 +71,10 @@
       <h3 class="panel-title">今日八卦</h3>
       <div class="bagua-box" id="baguaBox"></div>
     </section>
+    <section class="panel" id="panelEvents" data-key="showEvents" style="display:none">
+      <h3 class="panel-title">今日事件 <span class="tiny-tag" id="eventCountTag">一次性</span></h3>
+      <ul class="event-list" id="eventList"></ul>
+    </section>
     <section class="panel" id="panelBirthday">
       <h3 class="panel-title">今日生日 <span class="tiny-tag">名人 · 角色</span><button class="birth-export-btn" id="birthExportBtn" type="button">导出</button></h3>
       <div class="birth-export-menu" id="birthExportMenu" hidden>
@@ -194,6 +198,30 @@
       </section>
 
       <section class="set-section">
+        <h3 class="set-section-title">快捷键</h3>
+        <div class="set-group">
+          <div class="set-row">
+            <div>
+              <div>启用键盘快捷键</div>
+              <div class="desc">使用 Ctrl + Alt 组合键快速操作，页面任意位置可用</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="setShortcuts">
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="shortcut-list" id="shortcutList">
+            <div class="shortcut-row"><span>搜索</span><kbd>Ctrl + Alt + S</kbd></div>
+            <div class="shortcut-row"><span>外置表文件</span><kbd>Ctrl + Alt + E</kbd></div>
+            <div class="shortcut-row"><span>设置</span><kbd>Ctrl + Alt + P</kbd></div>
+            <div class="shortcut-row"><span>切换主题色</span><kbd>Ctrl + Alt + T</kbd></div>
+            <div class="shortcut-row"><span>跳到今天</span><kbd>Ctrl + Alt + H</kbd></div>
+            <div class="shortcut-row"><span>在线同步时间</span><kbd>Ctrl + Alt + N</kbd></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="set-section">
         <h3 class="set-section-title">颜色主题</h3>
         <div class="set-group">
           <h4 class="set-group-title">节日配色</h4>
@@ -227,7 +255,7 @@
               <span class="slider"></span>
             </label>
           </div>
-          <div class="set-row">
+          <div class="set-row" id="normalThemeRow">
             <div>
               <div>常规主题色</div>
               <div class="desc">没有节日或关闭“跟随节日”时使用的底色，可选全部节日主题</div>
@@ -257,6 +285,70 @@
             </label>
           </div>
         </div>
+
+        <div class="set-group custom-bg-group">
+          <h4 class="set-group-title">自定义界面背景</h4>
+          <div class="set-row">
+            <div>
+              <div>启用自定义背景</div>
+              <div class="desc">在页面背景色调之上叠加图片；关闭后仍保留已选图片</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="setCustomBg">
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div id="customBgPanel" hidden>
+            <div class="set-row custom-bg-file-row">
+              <div>
+                <div>本地图片</div>
+                <div class="desc" id="customBgFileInfo">尚未选择图片</div>
+              </div>
+              <input class="custom-bg-file" id="customBgFile" type="file" accept="image/*">
+            </div>
+            <div class="set-row custom-bg-url-row">
+              <div>
+                <div>图片链接</div>
+                <div class="desc">支持 http(s) 图片地址；跨域图片可能无法读取像素</div>
+              </div>
+              <div class="custom-bg-url-box">
+                <input class="de-input" id="customBgUrl" type="url" placeholder="https://…">
+                <button class="tool-btn" id="customBgUrlApply" type="button">应用</button>
+              </div>
+            </div>
+            <div class="set-row">
+              <div>
+                <div>背景不透明度</div>
+                <div class="desc">20%–100%，叠加在页面底色上的强度</div>
+              </div>
+              <div class="custom-bg-opacity-box">
+                <input id="customBgOpacity" type="range" min="20" max="100" step="1" value="80" aria-label="背景不透明度">
+                <span id="customBgOpacityVal">80%</span>
+              </div>
+            </div>
+            <div class="set-row">
+              <div>
+                <div>卡片不透明度</div>
+                <div class="desc">40%–100%，降低后前台卡片与内容更透，背景更明显；过低会影响文字可读性</div>
+              </div>
+              <div class="custom-bg-opacity-box">
+                <input id="cardOpacity" type="range" min="40" max="100" step="1" value="100" aria-label="卡片不透明度">
+                <span id="cardOpacityVal">100%</span>
+              </div>
+            </div>
+            <div class="set-row">
+              <div>
+                <div>动态取色（Dynamic Color）</div>
+                <div class="desc">从壁纸中提取一套界面配色；开启后“常规主题色”不可用</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="setCustomBgDynamic">
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="set-hint">图片保存在本机浏览器中；关闭背景开关不会删除图片数据，重新开启即可恢复。</div>
+          </div>
+        </div>
       </section>
 
       <section class="set-section">
@@ -283,6 +375,33 @@
               <span class="slider"></span>
             </label>
           </div>
+        </div>
+      </section>
+
+      <section class="set-section">
+        <h3 class="set-section-title">事件提醒</h3>
+        <div class="set-group">
+          <h4 class="set-group-title">在事件时间点到达前提醒</h4>
+          <div class="set-row event-lead-intro">
+            <div>
+              <div>提前提醒档位</div>
+              <div class="desc">可多选；到达事件时间点时仍会显示胶囊提醒</div>
+            </div>
+          </div>
+          <div class="event-lead-chips">
+            <label class="reminder-chip"><input type="checkbox" id="setLead60"><span>1 小时</span></label>
+            <label class="reminder-chip"><input type="checkbox" id="setLead30"><span>30 分钟</span></label>
+            <label class="reminder-chip"><input type="checkbox" id="setLead20"><span>20 分钟</span></label>
+            <label class="reminder-chip"><input type="checkbox" id="setLead10"><span>10 分钟</span></label>
+            <label class="reminder-chip"><input type="checkbox" id="setLead5"><span>5 分钟</span></label>
+            <label class="reminder-chip"><input type="checkbox" id="setLead1"><span>1 分钟</span></label>
+            <label class="reminder-chip"><input type="checkbox" id="setLeadCustomOn"><span>自定义</span></label>
+          </div>
+          <div class="set-row event-lead-custom" id="leadCustomRow" hidden>
+            <div>自定义提前量（分钟）</div>
+            <input class="de-input event-lead-custom-input" id="setLeadCustom" type="number" min="1" max="1440" step="1" value="15">
+          </div>
+          <div class="set-hint">提醒显示在页面顶部；关闭“今日事件”总开关后不再提醒。</div>
         </div>
       </section>
 
@@ -397,6 +516,13 @@
           <div class="set-row">
             <div>今日八卦卦象</div>
             <label class="switch"><input type="checkbox" id="setBagua"><span class="slider"></span></label>
+          </div>
+          <div class="set-row">
+            <div>
+              <div>今日事件</div>
+              <div class="desc">有事件时显示；无事件时整张事件卡片与主卡片提醒都隐藏</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="setEvents"><span class="slider"></span></label>
           </div>
         </div>
       </section>
@@ -529,12 +655,14 @@
   </div>
 </div>
 
+<div class="event-reminder-stack" id="eventReminderStack" aria-live="polite" aria-atomic="false"></div>
 <div class="toast" id="toast"></div>
 <div class="de-snack-stack" id="deSnackStack"></div>
 
 <!-- ================= 数据与逻辑 ================= -->
 <script src="files/lunar.js"></script>
 <script src="files/festivals.js"></script>
+<script src="files/events.js"></script>
 <script src="files/birthdays.js"></script>
 <script src="files/friends_birthdays.js"></script>
 <script src="files/friends_birthdays_lunar.js"></script>
@@ -549,7 +677,7 @@
 /* ============================================================
  * 天依万年历 · 主逻辑
  * ============================================================ */
-var L = window.LunarLib, F = window.FESTIVALS, B = window.BIRTHDAYS,
+var L = window.LunarLib, F = window.FESTIVALS, EV = window.EVENTS || [], B = window.BIRTHDAYS,
     FB = window.FRIENDS_BIRTHDAYS,
     FBL = window.FRIENDS_BIRTHDAYS_LUNAR,
     CE = window.CELEBRITIES,
@@ -668,6 +796,10 @@ var DEFAULT_SETTINGS = {
   showChong: true,
   showHistory: true,
   showBagua: true,
+  showEvents: true,           // 今日事件（有事件时才显示）
+  eventLeadTimes: [30],       // 事件提前提醒档位（分钟，可多选）
+  eventLeadCustomOn: false,   // 是否启用自定义提前提醒
+  eventLeadCustom: 15,        // 自定义提前提醒分钟数（1–1440）
   showTarot: true,
   showTarotDaily: true,      // 塔罗 · 每日单牌
   showTarotSpread: true,     // 塔罗 · 往今未三牌阵
@@ -707,7 +839,17 @@ var DEFAULT_SETTINGS = {
   colorTheme: true,           // 整体主题跟随节日换色
   normalTheme: 'theme-tianyi',// 无节日/关闭跟随时使用的常规主题
   themeFx: 'ripple',          // 主题切换扩散特效：ripple/circle/square/hexagon
-  dateSwitchFx: true          // 日期切换特效（主题色不变也播放）
+  dateSwitchFx: true,         // 日期切换特效（主题色不变也播放）
+  /* 自定义界面背景 / 壁纸动态取色 */
+  customBgOn: false,          // 是否启用自定义背景
+  customBgImage: '',          // 本地图片 DataURL 或网络图片链接（关闭后仍保留）
+  customBgIsUrl: false,       // 当前图片是否为网络链接
+  customBgOpacity: 80,        // 背景图片不透明度 20–100
+  cardOpacity: 100,           // 前台卡片与内容不透明度 40–100
+  customBgDynamic: false,     // 是否从壁纸动态取色
+  customBgAccent: '',         // 最近一次动态取色的强调色（用于启动快速恢复）
+  customBgBg: '',             // 最近一次动态取色的底色
+  shortcutsOn: true           // 是否启用键盘快捷键
 };
 var settings = loadSettings();
 function loadSettings() {
@@ -717,13 +859,32 @@ function loadSettings() {
       var o = JSON.parse(raw);
       var s = {};
       for (var k in DEFAULT_SETTINGS) s[k] = (k in o) ? o[k] : DEFAULT_SETTINGS[k];
+      if (!Array.isArray(s.eventLeadTimes)) s.eventLeadTimes = [30];
+      var elc = parseInt(s.eventLeadCustom, 10);
+      s.eventLeadCustom = (isFinite(elc) && elc >= 1 && elc <= 1440) ? elc : 15;
+      var bgo = parseInt(s.customBgOpacity, 10);
+      s.customBgOpacity = (isFinite(bgo) && bgo >= 20 && bgo <= 100) ? bgo : 80;
+      var co = parseInt(s.cardOpacity, 10);
+      s.cardOpacity = (isFinite(co) && co >= 40 && co <= 100) ? co : 100;
+      s.shortcutsOn = s.shortcutsOn !== false;
+      s.customBgOn = !!s.customBgOn;
+      s.customBgDynamic = !!s.customBgDynamic;
+      s.customBgIsUrl = !!s.customBgIsUrl;
+      if (typeof s.customBgImage !== 'string') s.customBgImage = '';
+      if (typeof s.customBgAccent !== 'string') s.customBgAccent = '';
+      if (typeof s.customBgBg !== 'string') s.customBgBg = '';
+      if (!s.customBgImage) s.customBgDynamic = false;
+      if (!s.customBgOn) s.customBgDynamic = false;
       return s;
     }
   } catch (e) { /* ignore */ }
   return JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
 }
 function saveSettings() {
-  try { localStorage.setItem('tianyi-calendar-v1', JSON.stringify(settings)); } catch (e) { /* ignore */ }
+  try {
+    localStorage.setItem('tianyi-calendar-v1', JSON.stringify(settings));
+    return true;
+  } catch (e) { return false; }
 }
 
 /* ---------- 状态 ---------- */
@@ -799,6 +960,53 @@ function festivalsOf(y, m, d) {
   }
   for (i = 0; i < ext.length; i++) list.push(ext[i]);
   return list;
+}
+
+/* ---------- 一次性事件 ---------- */
+function validYmd(y, m, d) {
+  y = parseInt(y, 10); m = parseInt(m, 10); d = parseInt(d, 10);
+  if (!(y >= MIN_YEAR && y <= MAX_YEAR && m >= 1 && m <= 12 && d >= 1 && d <= 31)) return false;
+  var dt = new Date(y, m - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+}
+/* 事件时间点：未填写时默认 00:00，兼容 h/mi 与 hour/minute 两种字段名 */
+function eventClock(e) {
+  var h = parseInt(e && (e.h !== undefined && e.h !== null ? e.h : (e.hour !== undefined ? e.hour : 0)), 10);
+  var mi = parseInt(e && (e.mi !== undefined && e.mi !== null ? e.mi : (e.minute !== undefined ? e.minute : 0)), 10);
+  if (!isFinite(h) || h < 0 || h > 23) h = 0;
+  if (!isFinite(mi) || mi < 0 || mi > 59) mi = 0;
+  return { h: h, mi: mi };
+}
+function eventTimeText(e) {
+  var c = eventClock(e);
+  return pad2(c.h) + ':' + pad2(c.mi);
+}
+/* 事件必须带完整年份：同一事件只出现一次，不按每年重复 */
+function eventsOf(y, m, d) {
+  var out = [], seen = {};
+  function add(e) {
+    if (!e) return;
+    var ey = parseInt(e.y !== undefined ? e.y : e.year, 10);
+    var em = parseInt(e.m !== undefined ? e.m : e.month, 10);
+    var ed = parseInt(e.d !== undefined ? e.d : e.day, 10);
+    var name = String(e.name == null ? '' : e.name).trim();
+    if (!name || ey !== y || em !== m || ed !== d || !validYmd(ey, em, ed)) return;
+    var c = eventClock(e);
+    var k = ey + '-' + em + '-' + ed + ' ' + pad2(c.h) + ':' + pad2(c.mi) + '\u0001' + name;
+    if (seen[k]) return;
+    seen[k] = 1;
+    out.push({ y: ey, m: em, d: ed, h: c.h, mi: c.mi, name: name });
+  }
+  var i;
+  if (EV && EV.length) for (i = 0; i < EV.length; i++) add(EV[i]);
+  var ex = extEventRows();
+  for (i = 0; i < ex.length; i++) add(ex[i]);
+  out.sort(function (a, b) {
+    var ta = a.h * 60 + a.mi, tb = b.h * 60 + b.mi;
+    if (ta !== tb) return ta - tb;
+    return String(a.name).localeCompare(String(b.name), 'zh');
+  });
+  return out;
 }
 /* ---------- 大型节日主题卡片 ---------- */
 /* 按节日名称匹配左侧日期卡主题（数组顺序即优先级，同日多节取靠前者） */
@@ -935,6 +1143,75 @@ function hexToHsl(hex) {
   }
   return { h: h * 360, s: s * 100, l: l * 100 };
 }
+function normalizeHex(hex) {
+  hex = String(hex || '#000000').replace('#', '');
+  if (hex.length === 3) hex = hex.charAt(0) + hex.charAt(0) + hex.charAt(1) + hex.charAt(1) + hex.charAt(2) + hex.charAt(2);
+  return /^[0-9a-f]{6}$/i.test(hex) ? '#' + hex : '#000000';
+}
+function hexToRgb(hex) {
+  hex = normalizeHex(hex).slice(1);
+  return {
+    r: parseInt(hex.substr(0, 2), 16),
+    g: parseInt(hex.substr(2, 2), 16),
+    b: parseInt(hex.substr(4, 2), 16)
+  };
+}
+function srgbChannelLum(v) {
+  v /= 255;
+  return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+}
+function relativeLuminance(hex) {
+  var c = hexToRgb(hex);
+  return 0.2126 * srgbChannelLum(c.r) + 0.7152 * srgbChannelLum(c.g) + 0.0722 * srgbChannelLum(c.b);
+}
+function contrastRatio(hexA, hexB) {
+  var a = relativeLuminance(hexA), b = relativeLuminance(hexB);
+  var hi = Math.max(a, b), lo = Math.min(a, b);
+  return (hi + 0.05) / (lo + 0.05);
+}
+/* 把颜色沿着明度方向调整到与底色达到最低对比度。
+ * 壁纸取色可能取出低亮度或低饱和的强调色，直接使用会让小字读不清。 */
+function ensureContrastHex(hex, bgHex, minRatio, maxL) {
+  hex = normalizeHex(hex);
+  bgHex = normalizeHex(bgHex);
+  var c = hexToHsl(hex);
+  var bgLum = relativeLuminance(bgHex);
+  var step = bgLum > 0.42 ? -1.6 : 1.6;
+  var guard = 0;
+  while (contrastRatio(hex, bgHex) < minRatio && guard < 48) {
+    c.l = clampNum(c.l + step, 4, maxL == null ? 94 : maxL);
+    hex = hslToHex(c.h, c.s, c.l);
+    guard++;
+  }
+  return hex;
+}
+function readableHsl(h, s, l, bgHex, minRatio, maxL) {
+  var hex = ensureContrastHex(hslToHex(h, s, l), bgHex, minRatio, maxL == null ? 92 : maxL);
+  var c = hexToHsl(hex);
+  return hslCss(c.h, c.s, c.l);
+}
+/* 为指定底色挑选同色相的深/浅墨色：先比较深、浅两端哪个对比度高，
+ * 再沿该方向逐级调整，避免 ensureContrastHex 在中等亮度底色上误判方向。 */
+function tintedInkHex(h, s, bgHex, minRatio) {
+  s = clampNum(s, 0, 100);
+  var dark = hslToHex(h, s, 14);
+  var light = hslToHex(h, s, 86);
+  var useDark = contrastRatio(dark, bgHex) >= contrastRatio(light, bgHex);
+  var l = useDark ? 14 : 86;
+  var step = useDark ? -2 : 2;
+  var c = useDark ? dark : light;
+  var guard = 0;
+  while (contrastRatio(c, bgHex) < minRatio && l > 2 && l < 96 && guard < 50) {
+    l += step;
+    c = hslToHex(h, s, l);
+    guard++;
+  }
+  if (contrastRatio(c, bgHex) < minRatio) {
+    /* 极端底色下用同色相的最深/最浅值兜底。 */
+    c = useDark ? hslToHex(h, s, 2) : hslToHex(h, s, 96);
+  }
+  return c;
+}
 function clampNum(v, min, max) { return Math.max(min, Math.min(max, v)); }
 function hslCss(h, s, l) {
   return 'hsl(' + Math.round(h) + ' ' + Math.round(s) + '% ' + Math.round(l) + '%)';
@@ -942,26 +1219,82 @@ function hslCss(h, s, l) {
 function hslaCss(h, s, l, a) {
   return 'hsla(' + Math.round(h) + ', ' + Math.round(s) + '%, ' + Math.round(l) + '%, ' + a + ')';
 }
+function hslToHex(h, s, l) {
+  h = ((h % 360) + 360) % 360;
+  s = clampNum(s, 0, 100) / 100;
+  l = clampNum(l, 0, 100) / 100;
+  var c = (1 - Math.abs(2 * l - 1)) * s;
+  var x = c * (1 - Math.abs((h / 60) % 2 - 1));
+  var m = l - c / 2;
+  var r = 0, g = 0, b = 0;
+  if (h < 60) { r = c; g = x; }
+  else if (h < 120) { r = x; g = c; }
+  else if (h < 180) { g = c; b = x; }
+  else if (h < 240) { g = x; b = c; }
+  else if (h < 300) { r = x; b = c; }
+  else { r = c; b = x; }
+  function hx(v) {
+    var n = Math.round((v + m) * 255).toString(16);
+    return n.length < 2 ? '0' + n : n;
+  }
+  return '#' + hx(r) + hx(g) + hx(b);
+}
+function rgbToHsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  var max = Math.max(r, g, b), min = Math.min(r, g, b);
+  var h = 0, s = 0, l = (max + min) / 2, d = max - min;
+  if (d !== 0) {
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h /= 6;
+  }
+  return { h: h * 360, s: s * 100, l: l * 100 };
+}
+var themeSeq = 0;
 function makeTheme(key, name, accent, bg) {
+  var seq = themeSeq++;
+  var isDynamic = key === 'theme-dynamic';
+  /* 动态取色和预设主题共用同一个推导器：先把强调色提到可读亮度，
+   * 再推导文字与卡片色，避免壁纸取出的暗色强调在深底上糊成一片。 */
+  accent = ensureContrastHex(accent, bg, 4.5, isDynamic ? 74 : 84);
   var ac = hexToHsl(accent), bc = hexToHsl(bg);
   var aH = ac.h, aS = ac.s, aL = ac.l;
   var bH = bc.h, bS = clampNum(bc.s, 16, 58), bL = clampNum(bc.l, 5, 20);
   var navL = clampNum(bL + 14, 14, 30);
-  /* “今日”标注色：以页面底色为基准向对比色相偏移，保证和普通日期卡、
-   * 节日主题色、暖金色选中态都拉开距离；每个主题各自算出一色。 */
-  var todayH = (bH + 152 + (aH % 17)) % 360;
-  var dAccent = Math.abs(todayH - aH); dAccent = Math.min(dAccent, 360 - dAccent);
-  if (dAccent < 52) todayH = (todayH + 110) % 360;
-  var dGold = Math.abs(todayH - 42); dGold = Math.min(dGold, 360 - dGold);
-  if (dGold < 36) todayH = (todayH + 360 - 78) % 360;
-  /* 主题 key 的轻微扰动：让 50 个主题各自拥有一个不同的“今日”色，
-   * 即使两个节日的底色/强调色很接近，也不会完全撞色。 */
+  /* 主题 key 的轻微扰动：让每个主题的今日色与事件色都有自己的细节。 */
   var kh = 0;
   for (var ki = 0; ki < key.length; ki++) kh = (kh * 31 + key.charCodeAt(ki)) % 997;
-  todayH = (todayH + (kh % 19) - 9 + 360) % 360;
-  var todayS = clampNum(bS + 30 + (kh % 7) - 3, 58, 80);
-  var todayL = 64 + (kh % 5);
-  var today = hslCss(todayH, todayS, todayL);
+  /* “今日”标注色：沿用主题强调色的色相，只做轻微偏移与提亮，
+   * 保证在绿色、红色、粉色等主题下都像同一天气里的颜色，
+   * 而不是突然跳出一块与主题无关的高饱和对比色。 */
+  var todayH = aH;
+  var dTodayBg = Math.abs(todayH - bH); dTodayBg = Math.min(dTodayBg, 360 - dTodayBg);
+  if (dTodayBg < 26) todayH = (aH + 28 + (kh % 13)) % 360;
+  var todayS = clampNum(64 + (seq % 13), 64, 92);
+  var todayL = 67 + Math.floor((seq % 50) / 13);
+  var today = ensureContrastHex(hslToHex(todayH, todayS, todayL), bg, 4.5, 88);
+  /* 今日格专用文字色：沿用主题强调色的色相做深色墨，
+   * 保证在浅金/浅粉底上可读，又不会像 --ink-deep 一样在所有主题里都呈现同一种近黑。 */
+  var todayInk = tintedInkHex(aH, aS, today, 4.5);
+  /* 每个主题独立推导一组“事件提醒”颜色：
+   * 强调色、卡片底色、边框与文字都随主题微调，避免所有主题共用同一张蓝卡。 */
+  var evtH = (aH + 8 + (seq % 12)) % 360;
+  var evtH2 = (evtH + 26) % 360;
+  var evtBgL = 7 + Math.floor((seq % 50) / 13);
+  var evtBgS = 30 + (seq % 13);
+  var evtMark = ensureContrastHex(
+    hslToHex(evtH, clampNum(aS + 7 + ((kh + seq) % 9), 58, 88), 71 + ((seq * 3) % 7)),
+    bg, 4.5, 90
+  );
+  var evtBg = hslaCss(evtH, evtBgS, evtBgL, 0.82);
+  var evtBg2 = hslaCss(evtH2, clampNum(evtBgS - 6, 24, 54), Math.max(5, evtBgL - 3), 0.90);
+  var evtBorder = hslaCss(evtH, clampNum(aS + 6 + (kh % 7), 52, 84), 64, 0.48);
+  var evtChipBg = hslaCss(evtH, clampNum(aS, 40, 72), 62, 0.16);
+  var evtChipBorder = hslaCss(evtH, clampNum(aS, 40, 72), 64, 0.34);
+  var evtText = hslCss(bH, 24, 95);
+  var evtShadow = hslaCss(bH, 50, 3, 0.38);
   return {
     key: key,
     name: name,
@@ -969,28 +1302,41 @@ function makeTheme(key, name, accent, bg) {
     accent: accent,
     bg: bg,
     today: today,
+    todayInk: todayInk,
+    evtMark: evtMark,
+    evtBg: evtBg,
+    evtBg2: evtBg2,
+    evtBorder: evtBorder,
+    evtChipBg: evtChipBg,
+    evtChipBorder: evtChipBorder,
+    evtText: evtText,
+    evtShadow: evtShadow,
+    bigBg: 'linear-gradient(160deg, ' +
+      hslCss(bH, bS, clampNum(bL + 10, 14, 32)) + ' 0%, ' +
+      bg + ' 55%, ' +
+      hslCss(bH, bS, clampNum(bL - 2, 4, 10)) + ' 100%)',
     nav: hslCss(bH, bS, navL),
     tianyi: accent,
-    ice: hslCss(aH, aS, clampNum(aL + 16, 60, 90)),
-    sky: hslCss(aH, aS, clampNum(aL + 9, 55, 84)),
-    cyan: hslCss(aH, aS, clampNum(aL + 5, 50, 80)),
+    ice: readableHsl(aH, aS, clampNum(aL + 16, 60, 90), bg, 4.5, 92),
+    sky: readableHsl(aH, aS, clampNum(aL + 9, 55, 84), bg, 4.5, 90),
+    cyan: readableHsl(aH, aS, clampNum(aL + 5, 50, 80), bg, 4.5, 88),
     cloud: hslCss(bH, clampNum(bS + 8, 24, 46), 94),
     ink: hslCss(bH, 36, 18),
     inkDeep: bg,
-    cardBg: hslaCss(aH, aS, clampNum(aL, 45, 78), 0.14),
-    cardSolid: hslaCss(bH, bS, clampNum(bL + 10, 14, 30), 0.92),
-    border: hslaCss(aH, aS, clampNum(aL, 45, 78), 0.22),
-    borderStrong: hslaCss(aH, aS, clampNum(aL, 45, 78), 0.36),
+    cardBg: hslaCss(aH, aS, clampNum(aL, 45, 78), isDynamic ? 0.34 : 0.14),
+    cardSolid: hslaCss(bH, bS, clampNum(bL + 10, 14, 30), isDynamic ? 0.96 : 0.92),
+    border: hslaCss(aH, aS, clampNum(aL, 45, 78), isDynamic ? 0.38 : 0.22),
+    borderStrong: hslaCss(aH, aS, clampNum(aL, 45, 78), isDynamic ? 0.52 : 0.36),
     shadow: hslaCss(bH, 46, 4, 0.36),
     shadowSoft: hslaCss(bH, 46, 4, 0.28),
-    bar: hslaCss(bH, bS, clampNum(bL + 5, 8, 24), 0.92),
+    bar: hslaCss(bH, bS, clampNum(bL + 5, 8, 24), isDynamic ? 0.96 : 0.92),
     selectBg: hslaCss(bH, bS, clampNum(bL + 15, 16, 34), 0.74),
     scroll: hslCss(aH, 36, 48),
-    placeholder: hslCss(aH, 26, 66),
+    placeholder: readableHsl(aH, 26, 66, bg, 4.5, 86),
     glow: hslaCss(aH, aS, clampNum(aL, 45, 78), 0.18),
-    cellBg: hslaCss(aH, aS, clampNum(aL, 45, 78), 0.10),
-    cellBorder: hslaCss(aH, aS, clampNum(aL, 45, 78), 0.26),
-    cellChip: hslaCss(aH, aS, clampNum(aL, 45, 78), 0.20),
+    cellBg: hslaCss(aH, aS, clampNum(aL, 45, 78), isDynamic ? 0.17 : 0.10),
+    cellBorder: hslaCss(aH, aS, clampNum(aL, 45, 78), isDynamic ? 0.38 : 0.26),
+    cellChip: hslaCss(aH, aS, clampNum(aL, 45, 78), isDynamic ? 0.26 : 0.20),
     cellText: hslCss(bH, 30, 93),
     cellMuted: hslaCss(aH, 34, 78, 0.76),
     faint: hslaCss(aH, aS, clampNum(aL, 45, 78), 0.62),
@@ -1021,20 +1367,45 @@ var THEMES = (function () {
   return map;
 })();
 
-function normalThemeKey() {
+function dynamicThemeActive() {
+  return !!(settings.customBgOn && settings.customBgDynamic && settings.customBgImage && THEMES['theme-dynamic']);
+}
+function normalThemeSelectKey() {
   var k = settings.normalTheme;
-  return (k && THEMES[k]) ? k : 'theme-tianyi';
+  return (k && THEMES[k] && k !== 'theme-dynamic') ? k : 'theme-tianyi';
+}
+function ensureCachedDynamicTheme() {
+  if (!settings.customBgOn || !settings.customBgDynamic) return;
+  var accent = String(settings.customBgAccent || '');
+  var bg = String(settings.customBgBg || '');
+  if (!/^#[0-9a-f]{6}$/i.test(accent) || !/^#[0-9a-f]{6}$/i.test(bg)) return;
+  var th = makeTheme('theme-dynamic', '壁纸取色', accent, bg);
+  th.label = '壁纸取色';
+  THEMES['theme-dynamic'] = th;
+}
+function normalThemeKey() {
+  if (dynamicThemeActive()) return 'theme-dynamic';
+  var k = normalThemeSelectKey();
+  return k || 'theme-tianyi';
+}
+/* 动态取色开启时，它优先于节日/节气主题：
+ * 所有页面、日期卡与浮层都使用同一套壁纸配色，避免蓝/绿节日卡从动态配色里跳出来。 */
+function themeKeyForDate(y, m, d) {
+  if (dynamicThemeActive()) return 'theme-dynamic';
+  var f = settings.colorTheme ? festThemeOf(y, m, d) : '';
+  return f || normalThemeKey();
 }
 function bigDateThemeKey() {
+  if (dynamicThemeActive()) return 'theme-dynamic';
   var f = settings.colorLeftCard ? festThemeOf(sel.y, sel.m, sel.d) : '';
   var n = normalThemeKey();
   return f || (n !== 'theme-tianyi' ? n : '');
 }
 function globalThemeKey() {
-  var f = settings.colorTheme ? festThemeOf(sel.y, sel.m, sel.d) : '';
-  return f || normalThemeKey();
+  return themeKeyForDate(sel.y, sel.m, sel.d);
 }
 function cellThemeKey(y, m, d) {
+  if (dynamicThemeActive()) return 'theme-dynamic';
   var n = normalThemeKey();
   if (!settings.colorRightCell) return n !== 'theme-tianyi' ? n : '';
   var f = festThemeOf(y, m, d);
@@ -1050,16 +1421,20 @@ function themeCellAttrs(key) {
     '--cell-chip:' + th.cellChip + ';' +
     '--cell-text:' + th.cellText + ';' +
     '--cell-muted:' + th.cellMuted + ';' +
-    '--cell-today:' + th.today + ';"';
+    '--cell-today:' + th.today + ';' +
+    '--cell-today-ink:' + th.todayInk + ';"';
 }
-var BIG_THEME_VARS = ['--tianyi', '--ice', '--sky', '--cyan', '--cloud',
-  '--th-faint', '--th-line', '--th-glow', '--th-border'];
+var BIG_THEME_VARS = ['--tianyi', '--ice', '--sky', '--cyan', '--cloud', '--today-ink',
+  '--th-faint', '--th-line', '--th-glow', '--th-border',
+  '--evt-mark', '--evt-bg', '--evt-bg2', '--evt-border',
+  '--evt-chip-bg', '--evt-chip-border', '--evt-text', '--evt-shadow'];
 function applyBigDateTheme(key) {
   var bd = $('bigDateCard');
   if (!bd) return;
   var th = THEMES[key];
   if (!th || key === 'theme-tianyi') {
     for (var i = 0; i < BIG_THEME_VARS.length; i++) bd.style.removeProperty(BIG_THEME_VARS[i]);
+    bd.removeAttribute('data-dynamic');
     return;
   }
   bd.style.setProperty('--tianyi', th.accent);
@@ -1067,14 +1442,33 @@ function applyBigDateTheme(key) {
   bd.style.setProperty('--sky', th.sky);
   bd.style.setProperty('--cyan', th.cyan);
   bd.style.setProperty('--cloud', th.cloud);
+  bd.style.setProperty('--today-ink', th.todayInk);
   bd.style.setProperty('--th-faint', th.faint);
   bd.style.setProperty('--th-line', th.line);
   bd.style.setProperty('--th-glow', th.thGlow);
   bd.style.setProperty('--th-border', th.thBorder);
+  bd.style.setProperty('--evt-mark', th.evtMark);
+  bd.style.setProperty('--evt-bg', th.evtBg);
+  bd.style.setProperty('--evt-bg2', th.evtBg2);
+  bd.style.setProperty('--evt-border', th.evtBorder);
+  bd.style.setProperty('--evt-chip-bg', th.evtChipBg);
+  bd.style.setProperty('--evt-chip-border', th.evtChipBorder);
+  bd.style.setProperty('--evt-text', th.evtText);
+  bd.style.setProperty('--evt-shadow', th.evtShadow);
+  if (key === 'theme-dynamic') {
+    bd.setAttribute('data-dynamic', '1');
+    bd.style.setProperty('--big-bg', th.bigBg);
+  } else {
+    bd.removeAttribute('data-dynamic');
+    bd.style.removeProperty('--big-bg');
+  }
 }
 var GLOBAL_THEME_VARS = ['--bg', '--nav', '--tianyi', '--ice', '--sky', '--cyan', '--cloud', '--ink', '--ink-deep',
+  '--today-ink', '--cell-today-ink',
   '--card-bg', '--card-solid', '--border', '--border-strong', '--shadow', '--shadow-soft', '--bar',
-  '--select-bg', '--scroll', '--placeholder', '--theme-glow', '--today'];
+  '--select-bg', '--scroll', '--placeholder', '--theme-glow', '--today',
+  '--evt-mark', '--evt-bg', '--evt-bg2', '--evt-border',
+  '--evt-chip-bg', '--evt-chip-border', '--evt-text', '--evt-shadow'];
 function applyGlobalTheme() {
   var key = globalThemeKey();
   var root = document.documentElement;
@@ -1094,6 +1488,8 @@ function applyGlobalTheme() {
   root.style.setProperty('--cloud', th.cloud);
   root.style.setProperty('--ink', th.ink);
   root.style.setProperty('--ink-deep', th.inkDeep);
+  root.style.setProperty('--today-ink', th.todayInk);
+  root.style.setProperty('--cell-today-ink', th.todayInk);
   root.style.setProperty('--card-bg', th.cardBg);
   root.style.setProperty('--card-solid', th.cardSolid);
   root.style.setProperty('--border', th.border);
@@ -1106,9 +1502,348 @@ function applyGlobalTheme() {
   root.style.setProperty('--placeholder', th.placeholder);
   root.style.setProperty('--theme-glow', th.glow);
   root.style.setProperty('--today', th.today);
+  root.style.setProperty('--evt-mark', th.evtMark);
+  root.style.setProperty('--evt-bg', th.evtBg);
+  root.style.setProperty('--evt-bg2', th.evtBg2);
+  root.style.setProperty('--evt-border', th.evtBorder);
+  root.style.setProperty('--evt-chip-bg', th.evtChipBg);
+  root.style.setProperty('--evt-chip-border', th.evtChipBorder);
+  root.style.setProperty('--evt-text', th.evtText);
+  root.style.setProperty('--evt-shadow', th.evtShadow);
   body.setAttribute('data-theme', key);
 }
 function applyTheme() { applyGlobalTheme(); }
+
+/* ============================================================
+ * 自定义界面背景 / 壁纸动态取色
+ * ============================================================ */
+var customBgPaletteSeq = 0;
+
+function cssUrlValue(src) {
+  return 'url("' + String(src || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '') + '")';
+}
+
+function applyCustomBackground() {
+  var on = !!(settings.customBgOn && settings.customBgImage);
+  var co = parseInt(settings.cardOpacity, 10);
+  if (!isFinite(co) || co < 40) co = 100;
+  if (co > 100) co = 100;
+  document.body.classList.toggle('custom-bg-on', on);
+  if (on) {
+    var op = parseInt(settings.customBgOpacity, 10);
+    if (!isFinite(op) || op < 20) op = 80;
+    if (op > 100) op = 100;
+    document.body.style.setProperty('--custom-bg-opacity', (op / 100).toFixed(2));
+    document.body.style.setProperty('--custom-bg-image', cssUrlValue(settings.customBgImage));
+    document.body.style.setProperty('--card-opacity', (co / 100).toFixed(2));
+  } else {
+    document.body.style.removeProperty('--custom-bg-opacity');
+    document.body.style.removeProperty('--custom-bg-image');
+    document.body.style.removeProperty('--card-opacity');
+  }
+}
+
+function syncCustomBgUI() {
+  if (!$('setCustomBg')) return;
+  var on = !!settings.customBgOn;
+  var has = !!settings.customBgImage;
+  var op = parseInt(settings.customBgOpacity, 10);
+  if (!isFinite(op) || op < 20) op = 80;
+  if (op > 100) op = 100;
+  $('setCustomBg').checked = on;
+  $('customBgPanel').hidden = !on;
+  $('customBgFileInfo').textContent = has
+    ? (settings.customBgIsUrl ? '当前：网络图片' : '当前：本地图片（已保存）')
+    : '尚未选择图片';
+  $('customBgUrl').value = (has && settings.customBgIsUrl) ? settings.customBgImage : '';
+  $('customBgOpacity').value = op;
+  $('customBgOpacity').disabled = !has;
+  $('customBgOpacityVal').textContent = op + '%';
+  var co = parseInt(settings.cardOpacity, 10);
+  if (!isFinite(co) || co < 40) co = 100;
+  if (co > 100) co = 100;
+  $('cardOpacity').value = co;
+  $('cardOpacity').disabled = !has;
+  $('cardOpacityVal').textContent = co + '%';
+  $('setCustomBgDynamic').checked = !!settings.customBgDynamic && has;
+  $('setCustomBgDynamic').disabled = !has;
+  var locked = on && has && !!settings.customBgDynamic;
+  $('setNormalTheme').disabled = locked;
+  $('normalThemeRow').classList.toggle('is-disabled', locked);
+  $('normalThemeRow').title = locked ? '动态取色开启时不可用，请先关闭动态取色' : '';
+}
+
+function loadImageForPalette(src) {
+  return new Promise(function (resolve, reject) {
+    var im = new Image();
+    im.crossOrigin = 'anonymous';
+    im.onload = function () { resolve(im); };
+    im.onerror = function () {
+      /* 部分同源图片不需要 CORS；再试一次不带 crossOrigin 的加载。 */
+      var im2 = new Image();
+      im2.onload = function () { resolve(im2); };
+      im2.onerror = function () { reject(new Error('image load failed')); };
+      im2.src = src;
+    };
+    im.src = src;
+  });
+}
+
+function extractPaletteFromImage(src) {
+  return loadImageForPalette(src).then(function (img) {
+    var size = 96;
+    var canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    var ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) throw new Error('canvas unavailable');
+    ctx.drawImage(img, 0, 0, size, size);
+    var data;
+    try {
+      data = ctx.getImageData(0, 0, size, size).data;
+    } catch (e) {
+      throw new Error('canvas tainted');
+    }
+    var BINS = 24;
+    var hueW = new Array(BINS), hueH = new Array(BINS), hueS = new Array(BINS), hueL = new Array(BINS);
+    var darkW = new Array(BINS), darkH = new Array(BINS), darkS = new Array(BINS), darkL = new Array(BINS);
+    for (var i = 0; i < BINS; i++) {
+      hueW[i] = hueH[i] = hueS[i] = hueL[i] = 0;
+      darkW[i] = darkH[i] = darkS[i] = darkL[i] = 0;
+    }
+    var total = 0;
+    for (var p = 0; p < data.length; p += 4) {
+      var a = data[p + 3];
+      if (a < 160) continue;
+      var hsl = rgbToHsl(data[p], data[p + 1], data[p + 2]);
+      if (hsl.l < 4 || hsl.l > 96) continue;
+      var sat = hsl.s / 100, light = hsl.l / 100;
+      var weight = 0.15 + sat * 1.6 + (1 - Math.abs(light - 0.55)) * 0.7;
+      var bin = Math.min(BINS - 1, Math.floor(hsl.h / (360 / BINS)));
+      hueW[bin] += weight;
+      hueH[bin] += hsl.h * weight;
+      hueS[bin] += hsl.s * weight;
+      hueL[bin] += hsl.l * weight;
+      total += weight;
+      if (hsl.l <= 36 && hsl.s >= 6) {
+        var dw = weight * (1.25 - light);
+        darkW[bin] += dw;
+        darkH[bin] += hsl.h * dw;
+        darkS[bin] += hsl.s * dw;
+        darkL[bin] += hsl.l * dw;
+      }
+    }
+    var best = -1, bestW = -1;
+    for (var b = 0; b < BINS; b++) {
+      if (hueW[b] > bestW) { bestW = hueW[b]; best = b; }
+    }
+    var accentH = 205, accentS = 66, accentL = 62;
+    if (best >= 0 && bestW > 0 && total > 0) {
+      accentH = hueH[best] / hueW[best];
+      accentS = hueS[best] / hueW[best];
+      accentL = hueL[best] / hueW[best];
+      if (accentS < 18) {
+        accentH = 205; accentS = 66; accentL = 62;
+      } else {
+        accentS = clampNum(accentS, 48, 86);
+        accentL = clampNum(accentL, 46, 68);
+      }
+    }
+    var darkBest = -1, darkBestW = -1;
+    for (var d = 0; d < BINS; d++) {
+      if (darkW[d] > darkBestW) { darkBestW = darkW[d]; darkBest = d; }
+    }
+    var bgH = 210, bgS = 38, bgL = 10;
+    if (darkBest >= 0 && darkBestW > 0) {
+      bgH = darkH[darkBest] / darkW[darkBest];
+      bgS = clampNum(darkS[darkBest] / darkW[darkBest], 22, 56);
+    } else {
+      bgH = (accentH + 22) % 360;
+      bgS = 38;
+    }
+    var dh = Math.abs(bgH - accentH);
+    dh = Math.min(dh, 360 - dh);
+    if (dh < 26) bgH = (bgH + 38) % 360;
+    return {
+      accent: hslToHex(accentH, accentS, accentL),
+      bg: hslToHex(bgH, bgS, bgL)
+    };
+  });
+}
+
+function refreshDynamicThemeFromImage(showToast) {
+  if (!settings.customBgOn || !settings.customBgDynamic || !settings.customBgImage) {
+    return Promise.resolve(false);
+  }
+  var src = settings.customBgImage;
+  var seq = ++customBgPaletteSeq;
+  syncCustomBgUI();
+  return extractPaletteFromImage(src).then(function (palette) {
+    if (seq !== customBgPaletteSeq || src !== settings.customBgImage) return false;
+    var th = makeTheme('theme-dynamic', '壁纸取色', palette.accent, palette.bg);
+    th.label = '壁纸取色';
+    THEMES['theme-dynamic'] = th;
+    settings.customBgAccent = palette.accent;
+    settings.customBgBg = palette.bg;
+    saveSettings();
+    syncCustomBgUI();
+    renderAll();
+    if (showToast) toast('已从壁纸生成动态配色');
+    return true;
+  }).catch(function () {
+    if (seq !== customBgPaletteSeq || src !== settings.customBgImage) return false;
+    settings.customBgDynamic = false;
+    delete THEMES['theme-dynamic'];
+    saveSettings();
+    syncCustomBgUI();
+    renderAll();
+    if (showToast) toast('这张图片无法读取像素，已关闭动态取色');
+    return false;
+  });
+}
+
+function setCustomBgImage(src, isUrl, sourceLabel) {
+  customBgPaletteSeq++;
+  settings.customBgImage = src;
+  settings.customBgIsUrl = !!isUrl;
+  settings.customBgAccent = '';
+  settings.customBgBg = '';
+  settings.customBgOn = true;
+  delete THEMES['theme-dynamic'];
+  if (!src) {
+    settings.customBgDynamic = false;
+  }
+  var saved = saveSettings();
+  applyCustomBackground();
+  syncCustomBgUI();
+  renderAll();
+  if (settings.customBgDynamic) refreshDynamicThemeFromImage(true);
+  if (!saved) toast('图片已应用，但浏览器存储空间不足，刷新后可能丢失');
+}
+
+function compressImageFile(file) {
+  return new Promise(function (resolve, reject) {
+    var objectUrl = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      try {
+        var maxSide = 1600;
+        var scale = Math.min(1, maxSide / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+        var w = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
+        var h = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
+        var canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        var ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('canvas unavailable');
+        ctx.drawImage(img, 0, 0, w, h);
+        var data = canvas.toDataURL('image/webp', 0.82);
+        if (data.indexOf('data:image/webp') !== 0) data = canvas.toDataURL('image/jpeg', 0.82);
+        if (data.length > 1400000) {
+          var scale2 = Math.min(1, 1200 / Math.max(w, h));
+          canvas.width = Math.max(1, Math.round(w * scale2));
+          canvas.height = Math.max(1, Math.round(h * scale2));
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          data = canvas.toDataURL('image/webp', 0.72);
+          if (data.indexOf('data:image/webp') !== 0) data = canvas.toDataURL('image/jpeg', 0.72);
+        }
+        URL.revokeObjectURL(objectUrl);
+        resolve(data);
+      } catch (e) {
+        URL.revokeObjectURL(objectUrl);
+        reject(e);
+      }
+    };
+    img.onerror = function () {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error('image load failed'));
+    };
+    img.src = objectUrl;
+  });
+}
+
+function applyCustomBgUrl() {
+  var url = $('customBgUrl').value.trim();
+  if (!url) { toast('请先填写图片链接'); return; }
+  if (!/^https?:\/\//i.test(url) && !/^data:image\//i.test(url)) {
+    toast('图片链接需以 http(s):// 或 data:image/ 开头');
+    return;
+  }
+  setCustomBgImage(url, true);
+  toast(settings.customBgDynamic ? '图片已应用，正在提取配色…' : '背景图片已应用');
+}
+
+function bindCustomBackgroundUI() {
+  if (!$('setCustomBg')) return;
+  $('setCustomBg').addEventListener('change', function () {
+    settings.customBgOn = this.checked;
+    if (!settings.customBgOn) {
+      settings.customBgDynamic = false;
+      delete THEMES['theme-dynamic'];
+      ++customBgPaletteSeq;
+    }
+    saveSettings();
+    applyCustomBackground();
+    syncCustomBgUI();
+    renderAll();
+    if (settings.customBgOn && settings.customBgDynamic) refreshDynamicThemeFromImage(true);
+  });
+  $('customBgFile').addEventListener('change', function () {
+    var file = this.files && this.files[0];
+    if (!file) return;
+    if (!/^image\//i.test(file.type)) { toast('请选择图片文件'); this.value = ''; return; }
+    toast('正在处理图片…');
+    compressImageFile(file).then(function (data) {
+      setCustomBgImage(data, false);
+      toast('本地背景图片已应用');
+    }).catch(function () {
+      toast('图片读取失败，请换一张图片试试');
+    });
+    this.value = '';
+  });
+  $('customBgUrlApply').addEventListener('click', applyCustomBgUrl);
+  $('customBgUrl').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); applyCustomBgUrl(); }
+  });
+  $('customBgOpacity').addEventListener('input', function () {
+    var v = parseInt(this.value, 10);
+    if (!isFinite(v)) v = 80;
+    v = Math.max(20, Math.min(100, v));
+    settings.customBgOpacity = v;
+    $('customBgOpacityVal').textContent = v + '%';
+    applyCustomBackground();
+    saveSettings();
+  });
+  $('cardOpacity').addEventListener('input', function () {
+    var v = parseInt(this.value, 10);
+    if (!isFinite(v)) v = 100;
+    v = Math.max(40, Math.min(100, v));
+    settings.cardOpacity = v;
+    $('cardOpacityVal').textContent = v + '%';
+    applyCustomBackground();
+    saveSettings();
+  });
+  $('setCustomBgDynamic').addEventListener('change', function () {
+    if (this.checked) {
+      if (!settings.customBgImage) {
+        this.checked = false;
+        toast('请先选择一张背景图片');
+        return;
+      }
+      settings.customBgDynamic = true;
+      saveSettings();
+      syncCustomBgUI();
+      refreshDynamicThemeFromImage(true);
+    } else {
+      settings.customBgDynamic = false;
+      ++customBgPaletteSeq;
+      delete THEMES['theme-dynamic'];
+      saveSettings();
+      syncCustomBgUI();
+      renderAll();
+    }
+  });
+}
+
 
 function initThemeSelect() {
   var el = $('setNormalTheme');
@@ -1132,6 +1867,83 @@ function initThemeSelect() {
     '<optgroup label="节日主题">' + options(festKeys) + '</optgroup>' +
     '<optgroup label="节气主题">' + options(termKeys) + '</optgroup>';
 }
+
+/* ---------- 键盘快捷键 ----------
+ * 采用 Ctrl + Alt + 字母：双修饰键不容易误触，也不会和浏览器常用单修饰键
+ * （Ctrl+S / Ctrl+P / Ctrl+T 等）冲突。设置中可整体关闭。 */
+function normalThemeCycleKeys() {
+  var keys = ['theme-tianyi', 'theme-shanshan'], seen = {};
+  for (var i = 0; i < keys.length; i++) seen[keys[i]] = 1;
+  for (var j = 0; j < FEST_THEME.length; j++) {
+    var k = FEST_THEME[j].cls;
+    if (!k || k === 'theme-dynamic' || seen[k] || !THEMES[k]) continue;
+    seen[k] = 1;
+    keys.push(k);
+  }
+  return keys;
+}
+function cycleThemeShortcut() {
+  if (dynamicThemeActive()) {
+    toast('主题：壁纸取色（动态取色中）');
+    return;
+  }
+  var keys = normalThemeCycleKeys();
+  if (!keys.length) return;
+  var cur = normalThemeSelectKey();
+  var idx = keys.indexOf(cur);
+  var next = keys[(idx + 1 + keys.length) % keys.length];
+  var oldKey = globalThemeKey();
+  settings.normalTheme = next;
+  saveSettings();
+  var newKey = globalThemeKey();
+  if ($('setNormalTheme')) $('setNormalTheme').value = next;
+  function showTheme() {
+    renderAll();
+    var th = THEMES[next] || THEMES[newKey];
+    toast('主题：' + (th ? (th.label || th.name) : next));
+  }
+  if (oldKey !== newKey) {
+    var focus = themeFocusPoint(null, null);
+    playThemeSwitch(focus.x, focus.y, newKey, showTheme);
+  } else {
+    showTheme();
+  }
+}
+function openShortcutSearch() {
+  closeSettings();
+  if ($('dataEditMask') && $('dataEditMask').classList.contains('open')) extClose();
+  openSearch();
+}
+function openShortcutDataEdit() {
+  closeSettings();
+  closeSearch();
+  extOpen();
+}
+function openShortcutSettings() {
+  closeSearch();
+  if ($('dataEditMask') && $('dataEditMask').classList.contains('open')) extClose();
+  openSettings();
+}
+function syncTimeShortcut() {
+  TimeSrc.detect().then(function (ok) {
+    toast(ok ? '时间源已在线校准' : '在线获取失败，使用本地时间');
+  });
+}
+document.addEventListener('keydown', function (e) {
+  if (!settings.shortcutsOn || e.repeat) return;
+  if (!e.ctrlKey || !e.altKey || e.shiftKey || e.metaKey) return;
+  if (e.getModifierState && e.getModifierState('AltGraph')) return;
+  var key = String(e.key || '').toLowerCase();
+  if (['s', 'e', 'p', 't', 'h', 'n'].indexOf(key) < 0) return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (key === 's') openShortcutSearch();
+  else if (key === 'e') openShortcutDataEdit();
+  else if (key === 'p') openShortcutSettings();
+  else if (key === 't') cycleThemeShortcut();
+  else if (key === 'h') jumpToToday(themeFocusPoint(null, null));
+  else if (key === 'n') syncTimeShortcut();
+}, true);
 
 function themeFxName() {
   var fx = settings.themeFx;
@@ -1584,6 +2396,7 @@ function baguaOf(y, m, d) {
 function renderSidebar() {
   var info = dayInfo(sel.y, sel.m, sel.d);
   var lunar = info.lunar;
+  var dayEvents = eventsOf(sel.y, sel.m, sel.d);
   var festHtml = '';
   if (settings.showFestival) {
     var fests = festivalsOf(sel.y, sel.m, sel.d);
@@ -1609,6 +2422,15 @@ function renderSidebar() {
   if (settings.showTideBig && !lunar.outOfRange && isSpringTide(lunar.lDay)) {
     springTideHtml = '<div class="spring-tide">今日有天文大潮</div>';
   }
+  var eventAlertHtml = '';
+  if (settings.showEvents && dayEvents.length) {
+    eventAlertHtml = '<div class="event-alert">' +
+      '<div class="evt-head">今日事件 · ' + dayEvents.length + ' 条</div>' +
+      dayEvents.map(function (e) {
+        return '<div class="evt-item"><span class="evt-time">' + eventTimeText(e) + '</span><span class="evt-name">' + escapeHtml(e.name) + '</span></div>';
+      }).join('') +
+      '</div>';
+  }
   $('bigDateCard').className = 'panel big-date' + (festTheme ? ' ' + festTheme : '');
   applyBigDateTheme(festTheme);
   $('bigDateCard').innerHTML =
@@ -1620,6 +2442,7 @@ function renderSidebar() {
     taoFoHtml +
     '<div class="zodiac"><span class="w">星座</span>' + zodiacOf(sel.m, sel.d) + '</div>' +
     springTideHtml +
+    eventAlertHtml +
     '<div class="friend-birth-tip" id="friendBirthTip"></div>' +
     '<div class="lunar-grid" id="lunarDetail"></div>';
 
@@ -1640,6 +2463,7 @@ function renderSidebar() {
   renderYiJi(info);
   renderChong(info);
   renderBagua();
+  renderEvents(dayEvents);
   renderBirth();
   renderCeleb();
   renderFriendBirth(info);
@@ -2288,6 +3112,25 @@ function renderYiJi(info) {
     '<div class="yi-row"><span class="yi-label ji">忌</span><div class="yi-tags">' + jiTags + '</div></div>';
 }
 
+function renderEvents(list) {
+  var panel = $('panelEvents');
+  var ul = $('eventList');
+  if (!panel || !ul) return;
+  if (!settings.showEvents || !list || !list.length) {
+    panel.style.display = 'none';
+    ul.innerHTML = '';
+    return;
+  }
+  panel.style.display = '';
+  var tag = $('eventCountTag');
+  if (tag) tag.textContent = '共 ' + list.length + ' 条';
+  ul.innerHTML = list.map(function (e) {
+    return '<li class="event-row"><span class="event-bullet" aria-hidden="true"></span>' +
+      '<span class="event-time">' + eventTimeText(e) + '</span>' +
+      '<span class="event-name">' + escapeHtml(e.name) + '</span></li>';
+  }).join('');
+}
+
 function renderBirth() {
   var bds = birthdaysOf(sel.y, sel.m, sel.d);
   if (!bds.length) {
@@ -2335,7 +3178,7 @@ function birthExportData() {
             text: (field ? field + ' ' : '') + c.name,
             tone: 'text',
             parts: [
-              { t: field, color: 'accent', size: 13 },
+              { t: field, color: 'fameField', size: 13 },
               { t: field ? '  ' : '', color: 'text', size: 13 },
               { t: c.name, color: 'text', size: 14, bold: true }
             ]
@@ -2360,7 +3203,7 @@ function birthExportData() {
             text: (work ? work + ' ' : '') + b.name + suffix,
             tone: 'text',
             parts: [
-              { t: work, color: 'soft', size: 13 },
+              { t: work, color: 'charField', size: 13 },
               { t: work ? '  ' : '', color: 'text', size: 13 },
               { t: b.name, color: 'text', size: 14, bold: true },
               { t: suffix, color: 'text', size: 14 }
@@ -2392,19 +3235,19 @@ function friendExportItem(f, kind) {
   var tag = f.cls ? f.role + '（' + f.cls + '）' : (f.role || '');
   var suffix = friendBirthSuffix(f, kind);
   var sep = friendAgeOf(f) === null ? ' ' : '';
-  var tone = kind === 'lunar' ? 'warm' : 'text';
+  var bodyColor = kind === 'lunar' ? 'friendLunar' : 'friendSolar';
   var parts = [];
   if (tag) {
-    parts.push({ t: tag, color: 'warm', size: 13 });
+    parts.push({ t: tag, color: 'friendField', size: 13 });
     /* 与网页一致：身份达到 13 个字时，姓名与生日另起一行 */
     if (friendTagIsLong(tag)) parts.push({ br: true });
-    else parts.push({ t: sep, color: tone, size: 13 });
+    else parts.push({ t: sep, color: bodyColor, size: 13 });
   }
-  parts.push({ t: f.name, color: tone, size: 14, bold: true });
-  parts.push({ t: suffix, color: tone, size: 14 });
+  parts.push({ t: f.name, color: bodyColor, size: 14, bold: true });
+  parts.push({ t: suffix, color: bodyColor, size: 14 });
   return {
     text: (tag ? tag + sep : '') + f.name + suffix,
-    tone: tone,
+    tone: bodyColor,
     parts: parts
   };
 }
@@ -2440,6 +3283,7 @@ function birthCanvasFont(size, bold) {
 /* 生日导出图使用当前页面正在显示的主题（节日主题优先），
  * 不再固定使用深蓝/青色，避免换主题后导出图仍是默认蓝色。 */
 function birthExportThemeKey() {
+  if (dynamicThemeActive()) return 'theme-dynamic';
   var f = '';
   if (settings.colorLeftCard || settings.colorRightCell || settings.colorTheme) {
     f = festThemeOf(sel.y, sel.m, sel.d);
@@ -2447,20 +3291,60 @@ function birthExportThemeKey() {
   return f || normalThemeKey();
 }
 
+/* 从页面实际渲染读取颜色：导出图不再用一套与 CSS 脱节的语义色，
+ * 而是直接复用当前页面（含节日主题、动态取色、用户背景）生效的颜色。
+ * 读取失败时回退到主题对象，保证离线/隐藏面板也能导出。 */
+function birthExportDomColor(selector, pseudo, fallback) {
+  var el = document.querySelector(selector);
+  if (!el) return fallback;
+  var cs = window.getComputedStyle(el, pseudo || null);
+  var c = cs && cs.color;
+  if (!c || c === 'transparent' || c === 'rgba(0, 0, 0, 0)') return fallback;
+  return c;
+}
+
+function birthExportDomDot(selector, fallback) {
+  var el = document.querySelector(selector);
+  if (!el) return fallback;
+  var cs = window.getComputedStyle(el, '::before');
+  var c = cs && cs.backgroundColor;
+  if (!c || c === 'transparent' || c === 'rgba(0, 0, 0, 0)') return fallback;
+  return c;
+}
+
 function birthExportPalette() {
   var th = THEMES[birthExportThemeKey()] || THEMES['theme-tianyi'];
+  var dynamic = th.key === 'theme-dynamic';
+  var fameTitleFallback = dynamic ? th.sky : '#FFE3AE';
+  var fameFieldFallback = dynamic ? th.sky : '#FFD98A';
+  var friendTitleFallback = dynamic ? th.sky : '#FFE3AE';
+  var friendFieldFallback = dynamic ? th.sky : '#FFB86B';
+  var friendSolarFallback = dynamic ? th.sky : '#FFE3AE';
+  var friendLunarFallback = dynamic ? th.sky : '#FFD700';
   return {
     bg: th.bg,
     panel: th.cardSolid,
     border: th.borderStrong,
     line: th.border,
-    accent: th.tianyi,
-    title: th.ice,
-    text: th.cloud,
-    soft: th.sky,
-    muted: th.placeholder,
-    warm: th.today,
-    shadow: th.shadow
+    accent: birthExportDomDot('#panelBirthday .panel-title', th.tianyi),
+    title: birthExportDomColor('#panelBirthday .panel-title', null, th.ice),
+    text: birthExportDomColor('#birthList .bd-name', null, th.cloud),
+    soft: birthExportDomColor('#birthList .bd-row .w', null, th.sky),
+    muted: birthExportDomColor('#panelBirthday .panel-title .tiny-tag', null, th.placeholder),
+    warm: birthExportDomColor('#friendBirthBlock .friend-list .fb-solar', null, friendSolarFallback),
+    shadow: th.shadow,
+    fameTitle: birthExportDomColor('#panelBirthday .sub-title.fame', null, fameTitleFallback),
+    fameField: birthExportDomColor('#celebList .bd-row .w', null, fameFieldFallback),
+    fameDot: birthExportDomDot('#panelBirthday .sub-title.fame', th.tianyi),
+    charTitle: birthExportDomColor('#panelBirthday .sub-title.char', null, th.ice),
+    charField: birthExportDomColor('#birthList .bd-row .w', null, th.cyan),
+    charDot: birthExportDomDot('#panelBirthday .sub-title.char', th.tianyi),
+    friendTitle: birthExportDomColor('#panelBirthday .sub-title.friend', null, friendTitleFallback),
+    friendField: birthExportDomColor('#friendBirthBlock .friend-list li .w', null, friendFieldFallback),
+    friendBullet: birthExportDomDot('#friendBirthBlock .friend-list li', friendFieldFallback),
+    friendDot: birthExportDomDot('#panelBirthday .sub-title.friend', '#FFB86B'),
+    friendSolar: birthExportDomColor('#friendBirthBlock .friend-list .fb-solar', null, friendSolarFallback),
+    friendLunar: birthExportDomColor('#friendBirthBlock .friend-list .fb-lunar', null, friendLunarFallback)
   };
 }
 
@@ -2615,8 +3499,8 @@ function birthExportImage(data, stamp) {
       dashedLine(ctx, contentX, cursor, contentX + contentW, palette.line);
       cursor += 10;
     }
-    var dotColor = sec.key === 'fame' ? palette.accent : (sec.key === 'char' ? palette.soft : palette.warm);
-    var subColor = palette.title;
+    var dotColor = sec.key === 'fame' ? palette.fameDot : (sec.key === 'char' ? palette.charDot : palette.friendDot);
+    var subColor = sec.key === 'fame' ? palette.fameTitle : (sec.key === 'char' ? palette.charTitle : palette.friendTitle);
     ctx.beginPath();
     ctx.arc(contentX + 3, cursor + 8, 3, 0, Math.PI * 2);
     ctx.fillStyle = dotColor;
@@ -2631,7 +3515,7 @@ function birthExportImage(data, stamp) {
       if (sec.key === 'friend') {
         ctx.beginPath();
         ctx.arc(contentX + 4, cursor + it.rowH / 2, 2.5, 0, Math.PI * 2);
-        ctx.fillStyle = palette.warm;
+        ctx.fillStyle = palette.friendBullet;
         ctx.fill();
         lineY = cursor + (it.rowH - it.lines.length * 21) / 2 + 16;
       } else {
@@ -3232,13 +4116,9 @@ $('nextBtn').addEventListener('click', function () {
   else { view.year = clampY(view.year + 100); }
   renderContent();
 });
-$('todayBtn').addEventListener('click', function (e) {
-  /* 按钮就是扩散焦点：主题需要变化时，从“今”按钮中心向外揭开新主题 */
-  var focus = themeFocusPoint(this, e);
+function jumpToToday(focus) {
   var oldThemeKey = globalThemeKey();
-  var nextThemeKey = settings.colorTheme
-    ? (festThemeOf(today.y, today.m, today.d) || normalThemeKey())
-    : normalThemeKey();
+  var nextThemeKey = themeKeyForDate(today.y, today.m, today.d);
   function goToday() {
     sel.y = today.y; sel.m = today.m; sel.d = today.d;
     view.year = today.y; view.month = today.m;
@@ -3251,6 +4131,10 @@ $('todayBtn').addEventListener('click', function (e) {
   } else {
     goToday();
   }
+}
+$('todayBtn').addEventListener('click', function (e) {
+  /* 按钮就是扩散焦点：主题需要变化时，从“今”按钮中心向外揭开新主题 */
+  jumpToToday(themeFocusPoint(this, e));
 });
 
 $('calWrap').addEventListener('click', function (e) {
@@ -3260,7 +4144,7 @@ $('calWrap').addEventListener('click', function (e) {
   if (t.classList.contains('cal-cell')) {
     /* 主题切换：日期卡不是按钮，扩散焦点取鼠标位置，新主题由此向外揭开 */
     var oldThemeKey = globalThemeKey();
-    var nextThemeKey = (settings.colorTheme ? (festThemeOf(y, m, d) || normalThemeKey()) : normalThemeKey());
+    var nextThemeKey = themeKeyForDate(y, m, d);
     var focus = themeFocusPoint(t, e);
     sel.y = y; sel.m = m; sel.d = d;
     /* 点击暗色的上月/下月日期：跳转到对应月份 */
@@ -3307,7 +4191,13 @@ function closeSettings() { $('modalMask').classList.remove('open'); }
 $('settingsBtn').addEventListener('click', openSettings);
 $('modalClose').addEventListener('click', closeSettings);
 $('modalMask').addEventListener('click', function (e) { if (e.target === this) closeSettings(); });
-document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeSettings(); closeSearch(); closeBirthExportMenu(); } });
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') {
+    closeSettings(); closeSearch();
+    if ($('dataEditMask') && $('dataEditMask').classList.contains('open')) extClose();
+    closeBirthExportMenu();
+  }
+});
 
 /* ---------- 搜索面板 ---------- */
 function syncSearchFilters() {
@@ -3517,9 +4407,7 @@ function jumpToResult(it, ev) {
   else target = nextSolar(it.m, it.d, y0, m0, d0);
   if (!target) { toast('未找到对应日期'); return; }
   var oldThemeKey = globalThemeKey();
-  var nextThemeKey = settings.colorTheme
-    ? (festThemeOf(target.y, target.m, target.d) || normalThemeKey())
-    : normalThemeKey();
+  var nextThemeKey = themeKeyForDate(target.y, target.m, target.d);
   var focus = themeFocusPoint(ev && ev.target, ev);
   function goResult() {
     sel.y = target.y; sel.m = target.m; sel.d = target.d;
@@ -3534,6 +4422,40 @@ function jumpToResult(it, ev) {
   }
   var lu = lunarTxtOf(target.y, target.m, target.d);
   toast('已跳转：' + target.y + '年' + target.m + '月' + target.d + '日' + (lu ? '（农历' + lu + '）' : ''));
+}
+
+var EVENT_LEAD_IDS = {
+  setLead60: 60, setLead30: 30, setLead20: 20,
+  setLead10: 10, setLead5: 5, setLead1: 1
+};
+function syncEventLeadUI() {
+  if (!$('setLead60')) return;
+  var vals = Array.isArray(settings.eventLeadTimes) ? settings.eventLeadTimes : [];
+  for (var id in EVENT_LEAD_IDS) {
+    $(id).checked = vals.indexOf(EVENT_LEAD_IDS[id]) >= 0;
+  }
+  $('setLeadCustomOn').checked = !!settings.eventLeadCustomOn;
+  var custom = parseInt(settings.eventLeadCustom, 10);
+  if (!isFinite(custom) || custom < 1) custom = 15;
+  if (custom > 1440) custom = 1440;
+  $('setLeadCustom').value = custom;
+  $('leadCustomRow').hidden = !settings.eventLeadCustomOn;
+}
+function collectEventLeadUI() {
+  if (!$('setLead60')) return;
+  var vals = [];
+  for (var id in EVENT_LEAD_IDS) {
+    if ($(id).checked) vals.push(EVENT_LEAD_IDS[id]);
+  }
+  settings.eventLeadTimes = vals;
+  settings.eventLeadCustomOn = $('setLeadCustomOn').checked;
+  var custom = parseInt($('setLeadCustom').value, 10);
+  if (!isFinite(custom) || custom < 1) custom = 15;
+  if (custom > 1440) custom = 1440;
+  settings.eventLeadCustom = custom;
+  saveSettings();
+  syncEventLeadUI();
+  if (typeof checkEventNotices === 'function') setTimeout(checkEventNotices, 0);
 }
 
 function syncSettingsUI() {
@@ -3574,16 +4496,21 @@ function syncSettingsUI() {
   $('setChong').checked = settings.showChong;
   $('setHistory').checked = settings.showHistory;
   $('setBagua').checked = settings.showBagua;
+  $('setEvents').checked = settings.showEvents;
   $('setTarot').checked = settings.showTarot;
   $('setTarotDaily').checked = settings.showTarotDaily;
   $('setTarotSpread').checked = settings.showTarotSpread;
   $('setColorLeftCard').checked = settings.colorLeftCard;
   $('setColorRightCell').checked = settings.colorRightCell;
   $('setColorTheme').checked = settings.colorTheme;
-  $('setNormalTheme').value = normalThemeKey();
+  $('setNormalTheme').value = normalThemeSelectKey();
   $('setThemeFx').value = (['ripple', 'circle', 'square', 'hexagon'].indexOf(settings.themeFx) >= 0)
     ? settings.themeFx : 'ripple';
   $('setDateSwitchFx').checked = settings.dateSwitchFx;
+  $('setShortcuts').checked = settings.shortcutsOn !== false;
+  $('shortcutList').classList.toggle('is-off', settings.shortcutsOn === false);
+  syncCustomBgUI();
+  syncEventLeadUI();
   $('modeAuto').classList.toggle('active', TimeSrc.mode === 'auto');
   $('modeLocal').classList.toggle('active', TimeSrc.mode === 'local');
   updateLunarDetailSubs();
@@ -3613,7 +4540,7 @@ var SET_KEY = {
   setSunMoonCard: 'showSunMoonCard', setTideCard: 'showTideCard',
   setFest: 'showFestival', setBirth: 'showBirthday', setCeleb: 'showCelebrity',
   setChong: 'showChong',
-  setHistory: 'showHistory', setBagua: 'showBagua', setTarot: 'showTarot',
+  setHistory: 'showHistory', setBagua: 'showBagua', setEvents: 'showEvents', setTarot: 'showTarot',
   setTarotDaily: 'showTarotDaily', setTarotSpread: 'showTarotSpread',
   setFriendBirth: 'showFriendBirth', setFriendBdCard: 'showFriendBdCard',
   setFriendBdMark: 'showFriendBdMark', setFriendBdList: 'showFriendBdList',
@@ -3626,7 +4553,7 @@ var SET_KEY = {
   setShen: 'showShen', setDetailLuckHour: 'showDetailLuckHour', setPengZu: 'showPengZu', setTaoLi: 'showTaoLi', setFoLi: 'showFoLi',
   setDetailSun: 'showDetailSun', setDetailMoonRise: 'showDetailMoonRise', setTide: 'showTide', setTideBig: 'showTideBig',
   setColorLeftCard: 'colorLeftCard', setColorRightCell: 'colorRightCell', setColorTheme: 'colorTheme',
-  setDateSwitchFx: 'dateSwitchFx'
+  setDateSwitchFx: 'dateSwitchFx', setShortcuts: 'shortcutsOn'
 };
 for (var sk in SET_KEY) {
   (function (id, key) {
@@ -3635,8 +4562,12 @@ for (var sk in SET_KEY) {
       settings[key] = this.checked;
       saveSettings();
       $('quickLunar').checked = settings.showLunar;
+      if (key === 'shortcutsOn') {
+        $('shortcutList').classList.toggle('is-off', settings.shortcutsOn === false);
+      }
       if (key === 'showLunarDetail') updateLunarDetailSubs();
       if (key === 'showFriendBirth') updateFriendSubs();
+      if (key === 'showEvents' && !settings.showEvents) clearEventReminders();
       if (key === 'colorTheme') {
         var newThemeKey = globalThemeKey();
         if (oldThemeKey !== newThemeKey) {
@@ -3649,12 +4580,24 @@ for (var sk in SET_KEY) {
     });
   })(sk, SET_KEY[sk]);
 }
+for (var leadId in EVENT_LEAD_IDS) {
+  $(leadId).addEventListener('change', collectEventLeadUI);
+}
+$('setLeadCustomOn').addEventListener('change', function () {
+  $('leadCustomRow').hidden = !this.checked;
+  collectEventLeadUI();
+});
+$('setLeadCustom').addEventListener('change', collectEventLeadUI);
 $('setBirthLayout').addEventListener('change', function () {
   settings.birthLayout = this.value;
   saveSettings();
   extApplyBirthLayout();
 });
 $('setNormalTheme').addEventListener('change', function (e) {
+  if (settings.customBgOn && settings.customBgDynamic && settings.customBgImage) {
+    this.value = normalThemeSelectKey();
+    return;
+  }
   var oldThemeKey = globalThemeKey();
   settings.normalTheme = this.value;
   saveSettings();
@@ -3696,7 +4639,10 @@ $('timeSource').addEventListener('click', function () {
 $('resetBtn').addEventListener('click', function () {
   settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
   TimeSrc.mode = settings.timeMode;
+  ++customBgPaletteSeq;
+  delete THEMES['theme-dynamic'];
   saveSettings();
+  applyCustomBackground();
   syncSettingsUI();
   $('quickLunar').checked = settings.showLunar;
   renderAll();
@@ -3705,18 +4651,19 @@ $('resetBtn').addEventListener('click', function () {
 });
 
 /* ============================================================
- * 数据编辑（外置生日/节日表）
+ * 数据编辑（外置生日/节日/事件表）
  * 外置表数据保存在 localStorage，格式与内置表一致
- * 内置生日表 / 节日表不允许在界面中修改
+ * 内置生日表 / 节日表 / 事件表不允许在界面中修改
  * ============================================================ */
 var EXT_KEY = 'wnlExtTables_v1';
 function escapeHtml(s) {
   return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
-var EXT_TYPE_LABEL = { birthday: '生日表', festival: '节日表', solar: '新历生日表', lunar: '农历生日表' };
+var EXT_TYPE_LABEL = { birthday: '生日表', festival: '节日表', event: '事件表', solar: '新历生日表', lunar: '农历生日表' };
 var EXT_HINTS = {
   birthday: '每行一条：出生年-月-日 姓名 身份（班级）；出生年可省略。<br>新历：<code>2013-1-2 示例姓名 示例身份</code>　农历（L前缀）：<code>L11-21 示例姓名 示例身份</code><br>闰月：<code>闰4-24 示例姓名 示例身份</code>　同一人的新历与农历可分行写，保存时自动合并。<br>二次元角色：身份写「二次元」，括号内写出处，如 <code>3-21 角色名 二次元（作品名）</code>；只显示在「二次元角色」区，不会进入亲友生日，可使用农历生日（<code>L7-15 角色名 二次元（作品名）</code>）。<br>名人：身份写「名人」，括号内写领域，如 <code>8-15 姓名 名人（作曲家）</code>；只显示在「名人生日」区，不会进入亲友生日，也不显示农历生日。<br>点击「计算农历」可按完整出生年月日批量换算农历。',
-  festival: '每行一条：月-日 节日名<br>公历：<code>10-1 国庆节</code>　农历（L前缀）：<code>L8-15 中秋节</code><br>浮动（F月-第几周-星期几，0=周日）：<code>F5-2-0 母亲节</code>'
+  festival: '每行一条：月-日 节日名<br>公历：<code>10-1 国庆节</code>　农历（L前缀）：<code>L8-15 中秋节</code><br>浮动（F月-第几周-星期几，0=周日）：<code>F5-2-0 母亲节</code>',
+  event: '每行一条：完整年份-月-日 事件名称<br>例如：<code>2026-12-26 网页万年历新增今日事件卡片</code><br>必须写完整年份，事件不会像节日那样每年重复；事件名称可以写短句或短语，允许包含空格。<br>可写具体时间点：<code>2026-12-26 14:30 事件名称</code>；不写时间时默认为当天 <code>00:00</code>。到达时间点会显示胶囊提醒，也可在设置中开启提前提醒。'
 };
 var extState = { tables: [] };
 var extEditingId = null;        /* 当前编辑中的表 id */
@@ -3756,6 +4703,9 @@ function extCurrentTable() {
   return null;
 }
 function extTableOn(t) { return !!t && t.enabled !== false; }
+function extTypeTagClass(type) {
+  return type === 'lunar' ? ' lunar' : (type === 'festival' ? ' festival' : (type === 'event' ? ' event' : ''));
+}
 function extSetTableEnabled(on) {
   var t = extCurrentTable();
   if (!t) return;
@@ -3800,6 +4750,31 @@ function extSplitBirthLine(line) {
   var b = extSplitLine(s);
   if (b) b.year = null;
   return b;
+}
+/* 事件行：必须带四位年份；事件名保留整段文字（可含空格/短句）
+ * 可选时间点：2026-12-26 14:30 事件名；未写时间时默认 00:00 */
+function extSplitEventLine(line) {
+  var s = String(line || '').trim();
+  var m = s.match(/^(\d{4})[-./年](\d{1,2})[-./月](\d{1,2})(?:日)?\s*(.*)$/);
+  if (!m) return null;
+  var rest = (m[4] || '').trim();
+  var h = 0, mi = 0, badTime = false;
+  var tm = rest.match(/^(\d{1,2})[:：](\d{1,2})(?:\s+|$)([\s\S]*)$/);
+  if (tm) {
+    h = parseInt(tm[1], 10);
+    mi = parseInt(tm[2], 10);
+    if (h > 23 || mi > 59) badTime = true;
+    rest = (tm[3] || '').trim();
+  }
+  return {
+    y: parseInt(m[1], 10),
+    m: parseInt(m[2], 10),
+    d: parseInt(m[3], 10),
+    h: h,
+    mi: mi,
+    badTime: badTime,
+    name: rest
+  };
 }
 function extStripMark(rest) {
   var s = String(rest || '');
@@ -3848,6 +4823,20 @@ function extSplitNames(rest) {
 /* 按类型解析一张表 → {rows / solar/lunar/move, errs, count} */
 function extParse(t) {
   var lines = extLines(t.text), errs = [], i;
+  if (t.type === 'event') {
+    var eRows = [], eMap = {};
+    for (i = 0; i < lines.length; i++) {
+      var ev = extSplitEventLine(lines[i]);
+      if (!ev || !ev.name) { errs.push('第' + (i + 1) + '行：' + lines[i]); continue; }
+      if (ev.badTime) { errs.push('第' + (i + 1) + '行：时间点无效（应为 00:00–23:59）→ ' + lines[i]); continue; }
+      if (!validYmd(ev.y, ev.m, ev.d)) { errs.push('第' + (i + 1) + '行：日期无效或缺少年份 → ' + lines[i]); continue; }
+      var ek = ev.y + '-' + ev.m + '-' + ev.d + ' ' + pad2(ev.h) + ':' + pad2(ev.mi) + '\u0001' + ev.name;
+      if (eMap[ek]) continue;
+      eMap[ek] = 1;
+      eRows.push({ y: ev.y, m: ev.m, d: ev.d, h: ev.h, mi: ev.mi, name: ev.name });
+    }
+    return { rows: eRows, errs: errs, count: eRows.length };
+  }
   if (t.type === 'birthday') {
     var bRows = [], bMap = {};
     for (i = 0; i < lines.length; i++) {
@@ -3947,6 +4936,21 @@ function extLunarRows() {
   }
   return out;
 }
+function extEventRows() {
+  var out = [];
+  for (var i = 0; i < extState.tables.length; i++) {
+    var t = extState.tables[i];
+    if (!extTableOn(t) || t.type !== 'event' || !t.parsed || !t.parsed.rows) continue;
+    for (var j = 0; j < t.parsed.rows.length; j++) {
+      var r = t.parsed.rows[j];
+      if (r && r.y && r.m && r.d && r.name) {
+        var c = eventClock(r);
+        out.push({ y: r.y, m: r.m, d: r.d, h: c.h, mi: c.mi, name: r.name });
+      }
+    }
+  }
+  return out;
+}
 function extFestivalOf(y, m, d, lunar) {
   var out = [], i, j;
   for (var ti = 0; ti < extState.tables.length; ti++) {
@@ -3964,6 +4968,25 @@ function extFestivalOf(y, m, d, lunar) {
   return out;
 }
 /* ---------- 导入文件：内置 JS 数组/对象 转文本行 ---------- */
+function extEventJsToText(src) {
+  var m = src.match(/window\.(?:EXT_EVENTS|EVENTS)\s*=\s*(\[[\s\S]*\])\s*;?/);
+  if (!m) return null;
+  var arr;
+  try { arr = new Function('return ' + m[1])(); } catch (e) { return null; }
+  if (!Array.isArray(arr)) return null;
+  var rows = [];
+  for (var i = 0; i < arr.length; i++) {
+    var o = arr[i];
+    if (!o || !o.name) continue;
+    var y = o.y !== undefined ? o.y : o.year;
+    var mo = o.m !== undefined ? o.m : o.month;
+    var da = o.d !== undefined ? o.d : o.day;
+    if (!y || !mo || !da) continue;
+    var c = eventClock(o);
+    rows.push(y + '-' + mo + '-' + da + ' ' + pad2(c.h) + ':' + pad2(c.mi) + ' ' + o.name);
+  }
+  return rows.join('\n');
+}
 function extJsArrToText(src) {
   var m = src.match(/window\.[A-Z_]+?\s*=\s*(\[[\s\S]*\])\s*;?\s*$/);
   if (!m) return null;
@@ -4004,7 +5027,8 @@ function extFestJsToText(src) {
 function extFileToText(name, src) {
   var txt = null;
   if (/\.(js|cdata)$/i.test(name)) {
-    txt = extJsArrToText(src);
+    txt = extEventJsToText(src);
+    if (txt === null) txt = extJsArrToText(src);
     if (txt === null) txt = extFestJsToText(src);
   }
   return txt === null ? src : txt;
@@ -4012,6 +5036,7 @@ function extFileToText(name, src) {
 /* 自动判断表类型（新历/农历统一归为「生日表」） */
 function extDetectType(text, filename) {
   var fn = String(filename || '').toLowerCase();
+  if (/event|事件|日程|大事记/.test(fn)) return 'event';
   if (/festival|节日|fest/.test(fn)) return 'festival';
   if (/lunar|农历|阴历|生日|birth/.test(fn)) return 'birthday';
   var lines = extLines(text);
@@ -4043,7 +5068,7 @@ function extRender() {
 function extWelcomeHtml() {
   return '<div class="de-welcome">' +
     '<h3>数据编辑</h3>' +
-    '<p>管理外置生日表 / 节日表，数据保存在本设备浏览器中。<br>内置生日表与节日表不允许在界面中修改。</p>' +
+    '<p>管理外置生日表 / 节日表 / 事件表，数据保存在本设备浏览器中。<br>内置生日表、节日表与事件表不允许在界面中修改。</p>' +
     '<div class="de-actions">' +
     '<button class="de-btn" data-ext-act="import">导入表文件</button>' +
     '<button class="de-btn primary" data-ext-act="new">新建表</button>' +
@@ -4060,7 +5085,7 @@ function extListHtml() {
     var n = p ? (p.count !== undefined ? p.count : (p.rows ? p.rows.length : 0)) : 0;
     var tm = t.updatedAt ? new Date(t.updatedAt).toLocaleString('zh-CN', { hour12: false }).slice(5, 17) : '';
     h += '<div class="de-item' + (extTableOn(t) ? '' : ' off') + '"><span class="de-name" title="' + escapeHtml(t.name) + '">' + escapeHtml(t.name) + '</span>' +
-      '<span class="de-tag' + (t.type === 'lunar' ? ' lunar' : (t.type === 'festival' ? ' festival' : '')) + '">' + EXT_TYPE_LABEL[t.type] + '</span>' +
+      '<span class="de-tag' + extTypeTagClass(t.type) + '">' + EXT_TYPE_LABEL[t.type] + '</span>' +
       (extTableOn(t) ? '' : '<span class="de-tag off">已关闭</span>') +
       '<span class="de-meta">' + n + ' 行' + (tm ? ' · ' + tm : '') + '</span>' +
       '<label class="de-enable de-enable-list" title="' + (extTableOn(t) ? '关闭此表（数据仍保留）' : '启用此表') + '"><span class="switch"><input type="checkbox" class="de-ext-toggle" data-id="' + t.id + '"' + (extTableOn(t) ? ' checked' : '') + ' aria-label="启用此表"><span class="slider"></span></span></label>' +
@@ -4081,11 +5106,16 @@ function extFestRows(t) {
 }
 function extEmptyRow(t) {
   if (t.type === 'festival') return { kind: 'solar', date: '', name: '' };
+  if (t.type === 'event') return { year: '', date: '', time: '', name: '' };
   if (t.type === 'birthday') return { kind: 'solar', year: '', date: '', name: '', tag: '', lunar: null, leap: false, noFriend: false };
   return { date: '', name: '', tag: '', leap: false, noFriend: false };
 }
 function extRowInitial(t, r) {
   if (t.type === 'festival') return { kind: r.kind, date: r.date, name: r.name };
+  if (t.type === 'event') {
+    var ec = eventClock(r);
+    return { year: r.y || '', date: (r.m && r.d) ? (r.m + '-' + r.d) : '', time: pad2(ec.h) + ':' + pad2(ec.mi), name: r.name };
+  }
   var tag = r.cls ? (r.role || '') + '（' + r.cls + '）' : (r.role || '');
   if (t.type === 'birthday') {
     var bDate = r.date || (r.m ? r.m + '-' + r.d : (r.lm ? r.lm + '-' + r.ld : ''));
@@ -4218,7 +5248,7 @@ function extBirthRowInlineHtml(r, compact) {
 }
 function extRowHtml(t, r, birthLayout, birthCompact) {
   if (t.type === 'birthday') return birthLayout === 'inline' ? extBirthRowInlineHtml(r, birthCompact) : extBirthRowHtml(r);
-  var h = '<div class="de-trow">';
+  var h = '<div class="de-trow' + (t.type === 'event' ? ' de-event-row' : '') + '">';
   if (t.type === 'festival') {
     h += '<select class="de-f de-f-kind">' +
       '<option value="solar"' + (r.kind === 'solar' ? ' selected' : '') + '>公历</option>' +
@@ -4230,6 +5260,11 @@ function extRowHtml(t, r, birthLayout, birthCompact) {
       h += extDateCellHtml(r.kind === 'lunar', r.date, false);
     }
     h += '<input class="de-f de-f-name" value="' + escapeHtml(r.name) + '" placeholder="节日名">';
+  } else if (t.type === 'event') {
+    h += '<input class="de-f de-f-year de-event-year" value="' + escapeHtml(r.year || '') + '" placeholder="年份" inputmode="numeric" maxlength="4">';
+    h += extDateCellHtml(false, r.date, false);
+    h += '<input class="de-f de-event-time" type="time" step="60" value="' + escapeHtml(r.time || '00:00') + '" title="事件时间点（未填默认 00:00）">';
+    h += '<input class="de-f de-f-name de-event-name" value="' + escapeHtml(r.name) + '" placeholder="事件名称（可写短句）">';
   } else if (t.type === 'birthday') {
     var kind = r.kind === 'lunar' ? 'lunar' : 'solar';
     h += '<span class="de-kind-toggle">' +
@@ -4282,20 +5317,22 @@ function extEditHtml(t) {
   extCurrentBirthCompact = bCompact;
   var head = t.type === 'festival'
     ? '<div class="de-thead"><span class="de-f-kind">类型</span><span class="de-f-date">日期</span><span class="de-f-name">节日名</span><span style="width:30px;flex-shrink:0"></span></div>'
-    : (t.type === 'birthday'
-      ? (bLayout === 'inline'
-        ? (bCompact
-          ? '<div class="de-thead de-bhead de-bhead-inline de-bhead-nolunar"><span>姓名</span><span>身份（班级）</span><span>新历</span><span>出生年</span><span>出生月日</span><span>隐藏</span><span></span></div>'
-          : '<div class="de-thead de-bhead de-bhead-inline"><span>姓名</span><span>身份（班级）</span><span>新历</span><span>出生年</span><span>出生月日</span><span>农历</span><span>农历月日</span><span>隐藏</span><span></span></div>')
-        : '<div class="de-thead de-bhead"><span style="grid-column:1">姓名</span><span style="grid-column:2">身份（班级）</span><span style="grid-column:3">新历</span><span style="grid-column:4">出生年</span><span style="grid-column:5">出生月日</span><span style="grid-column:6">隐藏</span><span style="grid-column:7"></span></div>')
-      : '<div class="de-thead">' + (t.type === 'lunar' ? '<span class="de-f-leap-wrap">闰</span>' : '') + '<span class="de-f-date">日期</span><span class="de-f-name">姓名</span><span class="de-f-tag">身份（班级）</span><span class="de-f-nf">不显示为亲友</span><span style="width:30px;flex-shrink:0"></span></div>');
+    : (t.type === 'event'
+      ? '<div class="de-thead de-ehead"><span class="de-f-year-head">年份</span><span class="de-f-date">日期</span><span class="de-f-time-head">时间</span><span class="de-f-name">事件名称</span><span style="width:30px;flex-shrink:0"></span></div>'
+      : (t.type === 'birthday'
+        ? (bLayout === 'inline'
+          ? (bCompact
+            ? '<div class="de-thead de-bhead de-bhead-inline de-bhead-nolunar"><span>姓名</span><span>身份（班级）</span><span>新历</span><span>出生年</span><span>出生月日</span><span>隐藏</span><span></span></div>'
+            : '<div class="de-thead de-bhead de-bhead-inline"><span>姓名</span><span>身份（班级）</span><span>新历</span><span>出生年</span><span>出生月日</span><span>农历</span><span>农历月日</span><span>隐藏</span><span></span></div>')
+          : '<div class="de-thead de-bhead"><span style="grid-column:1">姓名</span><span style="grid-column:2">身份（班级）</span><span style="grid-column:3">新历</span><span style="grid-column:4">出生年</span><span style="grid-column:5">出生月日</span><span style="grid-column:6">隐藏</span><span style="grid-column:7"></span></div>')
+        : '<div class="de-thead">' + (t.type === 'lunar' ? '<span class="de-f-leap-wrap">闰</span>' : '') + '<span class="de-f-date">日期</span><span class="de-f-name">姓名</span><span class="de-f-tag">身份（班级）</span><span class="de-f-nf">不显示为亲友</span><span style="width:30px;flex-shrink:0"></span></div>'));
   var body = rows.map(function (r) { return extRowHtml(t, r, bLayout, bCompact); }).join('');
   var errHtml = '';
   if (t.parsed && t.parsed.errs && t.parsed.errs.length) {
     errHtml = '<div class="de-status err">' + t.parsed.errs.length + ' 行有格式问题：' + escapeHtml(t.parsed.errs.slice(0, 5).join('；')) + (t.parsed.errs.length > 5 ? '…' : '') + '</div>';
   }
   return '<div class="de-toolbar">' +
-    '<span class="de-title" title="' + escapeHtml(t.name) + '">' + escapeHtml(t.name) + ' <span class="de-tag' + (t.type === 'lunar' ? ' lunar' : (t.type === 'festival' ? ' festival' : '')) + '">' + EXT_TYPE_LABEL[t.type] + '</span></span>' +
+    '<span class="de-title" title="' + escapeHtml(t.name) + '">' + escapeHtml(t.name) + ' <span class="de-tag' + extTypeTagClass(t.type) + '">' + EXT_TYPE_LABEL[t.type] + '</span></span>' +
     '<label class="de-enable" title="关闭后该表不参与日历和搜索，数据仍保留在浏览器中"><span class="switch"><input type="checkbox" id="extTableEnabled"' + (extTableOn(t) ? ' checked' : '') + '><span class="slider"></span></span><span id="extEnableState">' + (extTableOn(t) ? '已启用' : '已关闭') + '</span></label>' +
     '<button class="de-btn small primary" data-ext-act="export" title="导出表文件">导出</button>' +
     (t.type === 'birthday' ? '<button class="de-btn small" data-ext-act="export-table" title="导出为表格（Excel）">导出表格</button>' : '') +
@@ -4317,7 +5354,7 @@ function extNewHtml() {
     '<input class="de-input" id="extNewName" placeholder="如：我的生日表" maxlength="30"></div>' +
     '<div class="de-row"><span class="de-label">表类型</span>' +
     '<select class="de-select" id="extNewType">' +
-    '<option value="birthday">生日表</option><option value="festival">节日表</option>' +
+    '<option value="birthday">生日表</option><option value="festival">节日表</option><option value="event">事件表</option>' +
     '</select></div>' +
     '<div class="de-actions" style="justify-content:flex-start"><button class="de-btn primary" data-ext-act="create">创建</button></div>';
 }
@@ -4332,6 +5369,7 @@ function extImportConfirmHtml() {
       '<select class="de-select" data-fidx="' + i + '">' +
       '<option value="birthday"' + ((f.type === 'birthday' || f.type === 'solar' || f.type === 'lunar') ? ' selected' : '') + '>生日表</option>' +
       '<option value="festival"' + (f.type === 'festival' ? ' selected' : '') + '>节日表</option>' +
+      '<option value="event"' + (f.type === 'event' ? ' selected' : '') + '>事件表</option>' +
       '</select></div>';
   }
   h += '<div class="de-note">已自动判断每个文件的表类型（可手动修改）。确认后导入为外置表，可随时在“数据编辑”中修改。</div>' +
@@ -4351,6 +5389,15 @@ function extCollectTableRows(t) {
       var name = r.querySelector('.de-f-name').value.trim();
       if (!date && !name) continue;
       out.push({ kind: r.querySelector('.de-f-kind').value, date: date, name: name });
+    } else if (t.type === 'event') {
+      var evYear = r.querySelector('.de-f-year').value.trim();
+      var evDate = r.querySelector('.de-f-date-val').value.trim();
+      var evTimeEl = r.querySelector('.de-event-time');
+      var evTime = evTimeEl ? evTimeEl.value.trim() : '';
+      if (!evTime) evTime = '00:00';
+      var evName = r.querySelector('.de-f-name').value.trim();
+      if (!evYear && !evDate && !evName) continue;
+      out.push({ year: evYear, date: evDate, time: evTime, name: evName });
     } else if (t.type === 'birthday') {
       var kindB = r.dataset.birthKind === 'lunar' ? 'lunar' : 'solar';
       var dEl = r.querySelector('.de-f-date-val');
@@ -4394,6 +5441,13 @@ function extRowsToText(t, rows) {
       if (!r.date && !r.name) return '';
       var pre = r.kind === 'lunar' ? 'L' : (r.kind === 'float' ? 'F' : '');
       return pre + r.date + ' ' + r.name;
+    }).filter(keep).join('\n');
+  }
+  if (t.type === 'event') {
+    return rows.map(function (r) {
+      if (!r.year && !r.date && !r.name) return '';
+      var tm = r.time || '00:00';
+      return String(r.year || '').trim() + '-' + r.date + ' ' + tm + ' ' + r.name;
     }).filter(keep).join('\n');
   }
   if (t.type === 'birthday') {
@@ -4467,6 +5521,13 @@ function extExportJs(t) {
     lines.push('window.EXT_TABLE = [');
     (t.parsed.rows || []).forEach(function (r) {
       lines.push('  {lm:' + r.lm + ',ld:' + r.ld + (r.isLeap ? ',isLeap:true' : '') + ',name:' + JSON.stringify(r.name) + (r.role ? ',role:' + JSON.stringify(r.role) : '') + (r.cls ? ',cls:' + JSON.stringify(r.cls) : '') + '},');
+    });
+    lines.push('];');
+  } else if (t.type === 'event') {
+    lines.push('window.EXT_EVENTS = [');
+    (t.parsed.rows || []).forEach(function (r) {
+      var c = eventClock(r);
+      lines.push('  {y:' + r.y + ',m:' + r.m + ',d:' + r.d + ',h:' + c.h + ',mi:' + c.mi + ',name:' + JSON.stringify(r.name) + '},');
     });
     lines.push('];');
   } else {
@@ -4972,7 +6033,11 @@ function extRowFromDom(tr, t) {
   var leap = tr.querySelector('.de-f-leap') ? tr.querySelector('.de-f-leap').checked : false;
   var kind = 'solar';
   if (t.type === 'festival') kind = tr.querySelector('.de-f-kind') ? tr.querySelector('.de-f-kind').value : 'solar';
-  else if (t.type === 'birthday') {
+  else if (t.type === 'event') {
+    var evY = tr.querySelector('.de-f-year');
+    var evT = tr.querySelector('.de-event-time');
+    return { kind: 'solar', year: evY ? evY.value.trim() : '', date: date, time: evT ? evT.value.trim() : '', name: name };
+  } else if (t.type === 'birthday') {
     kind = tr.dataset.birthKind === 'lunar' ? 'lunar' : 'solar';
     var yearEl = tr.querySelector('.de-f-year');
     var lmv = tr.querySelector('.de-f-lunar-m');
@@ -5070,6 +6135,203 @@ function toast(msg) {
   toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2400);
 }
 
+/* ============================================================
+ * 事件时间点胶囊提醒
+ * - 到达事件时间点：显示「事件时间到」
+ * - 提前档位：显示「距离事件还有 N 分钟」
+ * - 页面内提醒，使用当前主题变量自动适配颜色
+ * ============================================================ */
+var EVENT_NOTICE_STORE_KEY = 'wnlEventNotices_v1';
+var EVENT_LEAD_GRACE_MS = 2 * 60 * 1000;   // 提前档位允许 2 分钟调度误差
+var EVENT_DUE_GRACE_MS = 5 * 60 * 1000;    // 到达提醒允许 5 分钟误差
+var EVENT_REMINDER_MAX = 4;
+var eventNoticeSeen = loadEventNoticeSeen();
+var eventReminderQueue = [];
+var eventReminderActive = 0;
+
+function loadEventNoticeSeen() {
+  try {
+    var raw = localStorage.getItem(EVENT_NOTICE_STORE_KEY);
+    if (raw) {
+      var o = JSON.parse(raw);
+      if (o && typeof o === 'object') return o;
+    }
+  } catch (e) { /* ignore */ }
+  return {};
+}
+function saveEventNoticeSeen() {
+  try { localStorage.setItem(EVENT_NOTICE_STORE_KEY, JSON.stringify(eventNoticeSeen)); } catch (e) { /* ignore */ }
+}
+function pruneEventNoticeSeen(now) {
+  var changed = false;
+  for (var k in eventNoticeSeen) {
+    if (eventNoticeSeen.hasOwnProperty(k) && now - eventNoticeSeen[k] > 7 * 86400000) {
+      delete eventNoticeSeen[k];
+      changed = true;
+    }
+  }
+  return changed;
+}
+function eventLeadList() {
+  var out = [], seen = {};
+  function push(n) {
+    n = parseInt(n, 10);
+    if (!isFinite(n) || n < 1 || n > 1440 || seen[n]) return;
+    seen[n] = 1;
+    out.push(n);
+  }
+  var arr = settings.eventLeadTimes;
+  if (!Array.isArray(arr)) arr = [30];
+  for (var i = 0; i < arr.length; i++) push(arr[i]);
+  if (settings.eventLeadCustomOn) push(settings.eventLeadCustom);
+  out.sort(function (a, b) { return b - a; });
+  return out;
+}
+function eventLeadLabel(mins) {
+  mins = parseInt(mins, 10);
+  if (mins >= 1440 && mins % 1440 === 0) return (mins / 1440) + ' 天';
+  if (mins >= 60) {
+    var h = Math.floor(mins / 60), m = mins % 60;
+    return h + ' 小时' + (m ? ' ' + m + ' 分钟' : '');
+  }
+  return mins + ' 分钟';
+}
+function eventTimestamp(e) {
+  var c = eventClock(e);
+  return new Date(e.y, e.m - 1, e.d, c.h, c.mi, 0, 0).getTime();
+}
+function eventDayLabel(e, now) {
+  var base = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  var day = new Date(e.y, e.m - 1, e.d).getTime();
+  var diff = Math.round((day - base) / 86400000);
+  if (diff === 0) return '今天';
+  if (diff === 1) return '明天';
+  if (diff === -1) return '昨天';
+  return e.y + '年' + e.m + '月' + e.d + '日';
+}
+function eventNoticeKey(e, kind, lead) {
+  return dateKey(e.y, e.m, e.d) + 'T' + eventTimeText(e) + '|' + kind + ':' + lead + '|' + e.name;
+}
+function eventNoticeCandidates(now) {
+  var out = [], seen = {};
+  var base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  var leads = eventLeadList();
+  function add(e, kind, lead, at) {
+    var k = eventNoticeKey(e, kind, lead);
+    if (seen[k]) return;
+    seen[k] = 1;
+    out.push({ e: e, kind: kind, lead: lead, at: at, now: now });
+  }
+  for (var off = -1; off <= 1; off++) {
+    var d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + off);
+    var list = eventsOf(d.getFullYear(), d.getMonth() + 1, d.getDate());
+    for (var i = 0; i < list.length; i++) {
+      var e = list[i];
+      var t = eventTimestamp(e);
+      var remain = t - now.getTime();
+      if (remain <= 0 && remain >= -EVENT_DUE_GRACE_MS) add(e, 'due', 0, t);
+      if (remain <= 0) continue;
+      for (var j = 0; j < leads.length; j++) {
+        var lead = leads[j];
+        var target = t - lead * 60000;
+        var delta = now.getTime() - target;
+        if (delta >= 0 && delta <= EVENT_LEAD_GRACE_MS) add(e, 'lead', lead, target);
+      }
+    }
+  }
+  out.sort(function (a, b) {
+    if (a.at !== b.at) return a.at - b.at;
+    return (a.kind === 'due' ? 0 : 1) - (b.kind === 'due' ? 0 : 1);
+  });
+  return out;
+}
+function eventReminderIcon() {
+  return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.4"></circle><path d="M12 7.2v5.3l3.4 2"></path></svg>';
+}
+function removeEventReminder(el) {
+  if (!el || el.dataset.closing) return;
+  el.dataset.closing = '1';
+  if (el._erTimer) clearTimeout(el._erTimer);
+  el.classList.add('out');
+  setTimeout(function () {
+    if (el.parentNode) el.parentNode.removeChild(el);
+    eventReminderActive = Math.max(0, eventReminderActive - 1);
+    pumpEventReminders();
+  }, 280);
+}
+function createEventReminder(c) {
+  var stack = $('eventReminderStack');
+  if (!stack) {
+    eventReminderQueue = [];
+    eventReminderActive = 0;
+    return;
+  }
+  var due = c.kind === 'due';
+  var life = due ? 18000 : 10000;
+  var title = due ? '事件时间到' : '距离事件还有 ' + eventLeadLabel(c.lead);
+  var meta = eventDayLabel(c.e, c.now) + ' ' + eventTimeText(c.e) + (due ? ' · 已到达' : '');
+  var el = document.createElement('div');
+  el.className = 'event-reminder';
+  el.dataset.kind = due ? 'due' : 'lead';
+  el.style.setProperty('--er-life', life + 'ms');
+  el.innerHTML = '<div class="er-icon">' + eventReminderIcon() + '</div>' +
+    '<div class="er-main">' +
+      '<div class="er-title">' + escapeHtml(title) + '</div>' +
+      '<div class="er-name">' + escapeHtml(c.e.name) + '</div>' +
+      '<div class="er-meta">' + escapeHtml(meta) + '</div>' +
+    '</div>' +
+    '<button class="er-close" type="button" aria-label="关闭提醒">×</button>' +
+    '<span class="er-progress" aria-hidden="true"></span>';
+  el.querySelector('.er-close').onclick = function () { removeEventReminder(el); };
+  stack.appendChild(el);
+  el._erTimer = setTimeout(function () { removeEventReminder(el); }, life);
+}
+function pumpEventReminders() {
+  while (eventReminderActive < EVENT_REMINDER_MAX && eventReminderQueue.length) {
+    var c = eventReminderQueue.shift();
+    eventReminderActive++;
+    createEventReminder(c);
+  }
+}
+function queueEventReminder(c) {
+  eventReminderQueue.push(c);
+  pumpEventReminders();
+}
+function clearEventReminders() {
+  eventReminderQueue = [];
+  var stack = $('eventReminderStack');
+  if (stack) {
+    var els = stack.querySelectorAll('.event-reminder');
+    for (var i = 0; i < els.length; i++) {
+      if (els[i]._erTimer) clearTimeout(els[i]._erTimer);
+      els[i].dataset.closing = '1';
+    }
+    stack.innerHTML = '';
+  }
+  eventReminderActive = 0;
+}
+function checkEventNotices() {
+  if (!settings.showEvents) return;
+  var now = TimeSrc.nowDate();
+  var list = eventNoticeCandidates(now);
+  var changed = false;
+  for (var i = 0; i < list.length; i++) {
+    var c = list[i];
+    var key = eventNoticeKey(c.e, c.kind, c.lead);
+    if (eventNoticeSeen[key]) continue;
+    eventNoticeSeen[key] = Date.now();
+    queueEventReminder(c);
+    changed = true;
+  }
+  if (pruneEventNoticeSeen(Date.now())) changed = true;
+  if (changed) saveEventNoticeSeen();
+}
+function startEventNotices() {
+  pruneEventNoticeSeen(Date.now());
+  checkEventNotices();
+  setInterval(checkEventNotices, 15000);
+}
+
 /* ---------- 启动 ---------- */
 function renderAll() {
   /* 先应用整体主题，再重绘内容 */
@@ -5097,10 +6359,17 @@ TimeSrc.mode = settings.timeMode;
 extLoad();
 initSel();
 initThemeSelect();
+bindCustomBackgroundUI();
+ensureCachedDynamicTheme();
+applyCustomBackground();
 syncSettingsUI();
 updateTimeBadge();
 renderAll();
+if (settings.customBgOn && settings.customBgDynamic && !THEMES['theme-dynamic']) {
+  setTimeout(function () { refreshDynamicThemeFromImage(false); }, 0);
+}
 TimeSrc.detect();
+startEventNotices();
 
 /* 跨天检测：如果用户正停在“今天”，把选中日期一起推进到新的一天，
  * 并以旧“今天”卡片为起点播放主题切换，避免页面停在新日期却仍是昨天的主题。 */
@@ -5136,9 +6405,15 @@ function rolloverDay() {
 }
 setInterval(rolloverDay, 30000);
 document.addEventListener('visibilitychange', function () {
-  if (!document.hidden) rolloverDay();
+  if (!document.hidden) {
+    rolloverDay();
+    checkEventNotices();
+  }
 });
-window.addEventListener('focus', rolloverDay);
+window.addEventListener('focus', function () {
+  rolloverDay();
+  checkEventNotices();
+});
 
 /* 时柱 + 今日吉时自动刷新（随当前时辰/时刻更新） */
 setInterval(function () {

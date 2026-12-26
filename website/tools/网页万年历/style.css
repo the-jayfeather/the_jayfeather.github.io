@@ -26,8 +26,20 @@
   --scroll: #44688C;
   --placeholder: #739CBF;
   --today: #FF8A75;
+  --today-ink: #0B3A57;
+  --cell-today-ink: var(--today-ink);
   --warn-bg: rgba(255, 168, 148, 0.78);
+  /* 事件提醒卡片的默认色（未启用节日主题时的兜底） */
+  --evt-mark: #BBEEFF;
+  --evt-bg: rgba(4, 20, 30, 0.55);
+  --evt-bg2: rgba(4, 20, 30, 0.62);
+  --evt-border: rgba(187, 238, 255, 0.45);
+  --evt-chip-bg: rgba(187, 238, 255, 0.14);
+  --evt-chip-border: rgba(187, 238, 255, 0.30);
+  --evt-text: #E0F5FF;
+  --evt-shadow: rgba(2, 12, 22, 0.22);
   --radius: 18px;
+  --card-opacity: 1;
 }
 
 * { box-sizing: border-box; }
@@ -45,6 +57,54 @@ body {
   color: var(--cloud);
   font-family: 'LXGW WenKai', '霞鹜文楷', 'Kaiti SC', 'STKaiti', 'KaiTi', '楷体', 'Microsoft YaHei', sans-serif;
   -webkit-font-smoothing: antialiased;
+  position: relative;
+  isolation: isolate;
+}
+
+/* ---------- 自定义界面背景：图片在底色之上、内容之下 ---------- */
+body::before,
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  z-index: -2;
+  transition: opacity .3s ease;
+}
+body::before {
+  background-image: var(--custom-bg-image, none);
+  background-position: center center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+body::after {
+  z-index: -1;
+  background:
+    radial-gradient(90% 60% at 50% 0%, color-mix(in srgb, var(--bg) 38%, transparent), transparent 72%),
+    linear-gradient(180deg, color-mix(in srgb, var(--bg) 56%, transparent), color-mix(in srgb, var(--bg) 82%, transparent));
+}
+body.custom-bg-on,
+body[data-theme].custom-bg-on {
+  background: transparent;
+}
+body.custom-bg-on::before {
+  opacity: var(--custom-bg-opacity, .8);
+}
+body.custom-bg-on::after {
+  opacity: 1;
+}
+
+/* 卡片不透明度：只在前台卡片/内容层整体生效，背景图片层不受影响。
+ * 默认 100% 时保持原有观感；调低后卡片与文字一起变透，背景更明显。 */
+body.custom-bg-on .panel,
+body.custom-bg-on .toolbar,
+body.custom-bg-on .cal-wrap,
+body.custom-bg-on .modal,
+body.custom-bg-on .de-drawer,
+body.custom-bg-on .event-reminder {
+  opacity: var(--card-opacity, 1);
+  transition: opacity .2s ease;
 }
 
 /* ---------- 滚动条 ---------- */
@@ -360,6 +420,50 @@ body {
   padding: 5px 12px;
   letter-spacing: 0.5px;
 }
+/* 主卡片 · 今日事件提醒：
+ * 与天文大潮的橙红胶囊区分：每个主题都有独立的卡片底色、描边与强调色。
+ * 颜色由 makeTheme() 逐主题推导，再通过 --evt-* 注入。 */
+.big-date .event-alert {
+  margin-top: 8px;
+  padding: 7px 12px 8px;
+  text-align: left;
+  border-radius: 10px;
+  color: var(--evt-text);
+  background: linear-gradient(135deg, var(--evt-bg), var(--evt-bg2));
+  border: 1px solid var(--evt-border);
+  box-shadow: inset 3px 0 0 var(--evt-mark), 0 3px 10px var(--evt-shadow);
+  overflow-wrap: anywhere;
+}
+.big-date .event-alert .evt-head {
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: var(--evt-mark);
+  margin-bottom: 3px;
+}
+.big-date .event-alert .evt-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--evt-text);
+}
+.big-date .event-alert .evt-time {
+  flex: none;
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--evt-mark);
+  background: var(--evt-chip-bg);
+  border: 1px solid var(--evt-chip-border);
+}
+.big-date .event-alert .evt-name { min-width: 0; overflow-wrap: anywhere; }
+.big-date .event-alert .evt-item + .evt-item {
+  margin-top: 3px;
+  padding-top: 3px;
+  border-top: 1px dashed var(--evt-border);
+}
 /* 农历详历（并入日期卡片内，左右两列：左 农历/年柱/月柱/日柱/时柱，右 节气/节日/月相/星宿/六曜/十二神） */
 .big-date .lunar-grid {
   margin-top: 12px;
@@ -576,6 +680,46 @@ body {
 }
 .info-list .empty { color: var(--placeholder); padding-left: 0; }
 .info-list .empty::before { display: none; }
+
+/* 今日事件卡片：位于今日八卦与今日生日之间，无事件时整卡隐藏 */
+#panelEvents .event-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+#panelEvents .event-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px dashed var(--border);
+}
+#panelEvents .event-row:last-child { border-bottom: none; }
+#panelEvents .event-bullet {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-top: 8px;
+  border-radius: 2px;
+  background: var(--evt-mark);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--evt-mark) 45%, transparent);
+}
+#panelEvents .event-name {
+  min-width: 0;
+  color: var(--cloud);
+  font-size: 14px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+#panelEvents .event-time {
+  flex: none;
+  margin-top: 1px;
+  color: var(--evt-mark);
+  font-size: 12px;
+  line-height: 1.65;
+  font-variant-numeric: tabular-nums;
+}
 
 /* 生日板块：从上到下整行堆叠（名人 → 二次元角色 → 亲友） */
 .birth-cols {
@@ -986,7 +1130,7 @@ body {
   box-shadow: 0 0 14px color-mix(in srgb, var(--today) 30%, transparent) inset,
               0 0 8px color-mix(in srgb, var(--today) 36%, transparent);
 }
-.cal-cell.today .d { color: #FFFFFF; }
+.cal-cell.today .d { color: var(--today-ink, var(--ink-deep)); }
 .cal-cell.today::after {
   content: '今';
   position: absolute;
@@ -996,7 +1140,7 @@ body {
   padding: 2px 5px;
   border-radius: 9999px;
   background: var(--today);
-  color: var(--ink-deep);
+  color: var(--today-ink, var(--ink-deep));
   font-weight: bold;
 }
 /* 自行点击选中的日期（非今天）用暖金色区分于今日的蓝色 */
@@ -1367,6 +1511,152 @@ body {
 }
 .set-row.sub-row .switch { transform: scale(0.88); }
 
+/* 设置 · 事件提前提醒（多选胶囊） */
+.event-lead-intro { padding-bottom: 0; }
+.event-lead-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 6px 4px 8px;
+}
+.reminder-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
+}
+.reminder-chip input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.reminder-chip span {
+  display: inline-block;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--select-bg);
+  color: var(--placeholder);
+  font-size: 12.5px;
+  line-height: 1.2;
+  transition: all .16s ease;
+}
+.reminder-chip:hover span { color: var(--ice); border-color: var(--tianyi); }
+.reminder-chip input:checked + span {
+  background: var(--tianyi);
+  border-color: var(--tianyi);
+  color: var(--ink-deep);
+  font-weight: 600;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--tianyi) 28%, transparent);
+}
+.reminder-chip input:focus-visible + span {
+  outline: 2px solid var(--tianyi);
+  outline-offset: 2px;
+}
+.event-lead-custom { padding-top: 2px; }
+.event-lead-custom[hidden] { display: none !important; }
+.event-lead-custom-input {
+  flex: none;
+  width: 110px;
+  min-width: 0;
+  text-align: center;
+}
+
+/* 设置 · 自定义界面背景 */
+.set-row.is-disabled { opacity: .46; }
+.set-row.is-disabled .de-select { cursor: not-allowed; }
+.custom-bg-group #customBgPanel[hidden] { display: none !important; }
+.custom-bg-file-row,
+.custom-bg-url-row { align-items: flex-start; }
+.custom-bg-file {
+  flex: none;
+  max-width: 220px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--select-bg);
+  color: var(--cloud);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.custom-bg-file::file-selector-button {
+  margin-right: 8px;
+  padding: 5px 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bar);
+  color: var(--ice);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.custom-bg-url-box {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+}
+.custom-bg-url-box .de-input { min-width: 0; width: 100%; }
+.custom-bg-url-box .tool-btn { flex: none; padding: 8px 12px; }
+.custom-bg-opacity-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  width: 190px;
+  max-width: 100%;
+}
+.custom-bg-opacity-box input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--tianyi);
+}
+.custom-bg-opacity-box span {
+  flex: none;
+  width: 42px;
+  text-align: right;
+  color: var(--ice);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 设置 · 快捷键 */
+.shortcut-list {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+  transition: opacity .18s ease;
+}
+.shortcut-list.is-off { opacity: .45; }
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 7px 0;
+  color: var(--cloud);
+  font-size: 13px;
+}
+.shortcut-row + .shortcut-row { border-top: 1px solid color-mix(in srgb, var(--border) 55%, transparent); }
+.shortcut-row kbd {
+  flex: none;
+  padding: 4px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--select-bg);
+  color: var(--ice);
+  font-family: 'LXGW WenKai', 'Microsoft YaHei', sans-serif;
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink-deep) 35%, transparent);
+}
+
 .radio-group { display: flex; gap: 8px; }
 .radio-pill {
   padding: 6px 16px;
@@ -1421,6 +1711,110 @@ body {
   text-align: center;
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ==================== 事件时间点 · 胶囊提醒 ==================== */
+/* 类似 ICC CE 的顶部胶囊通知：左侧时钟、标题/事件名/时间，右侧关闭；
+ * 所有颜色取自当前主题变量，因此每个节日主题都会自动适配。 */
+.event-reminder-stack {
+  position: fixed;
+  top: 86px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: auto;
+  max-width: calc(100vw - 28px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  z-index: 2400;
+  pointer-events: none;
+}
+.event-reminder {
+  --er-accent: var(--tianyi);
+  --er-bg: var(--evt-bg, var(--bar));
+  position: relative;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: auto;
+  min-width: 300px;
+  max-width: 540px;
+  padding: 10px 12px 10px 10px;
+  border-radius: 999px;
+  color: var(--evt-text, var(--cloud));
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--er-accent) 18%, var(--er-bg)),
+    color-mix(in srgb, var(--er-accent) 5%, var(--er-bg)));
+  border: 1px solid color-mix(in srgb, var(--er-accent) 42%, var(--evt-border, var(--border-strong)) 58%);
+  box-shadow: 0 12px 36px var(--evt-shadow, rgba(2, 12, 22, .42)), inset 0 0 0 1px rgba(255, 255, 255, .04);
+  -webkit-backdrop-filter: blur(18px) saturate(1.25);
+  backdrop-filter: blur(18px) saturate(1.25);
+  overflow: hidden;
+  animation: eventReminderIn .34s cubic-bezier(.22, 1, .36, 1);
+  transition: opacity .26s ease, transform .26s ease;
+}
+.event-reminder[data-kind="due"] { --er-accent: var(--today); }
+.event-reminder.out { opacity: 0; transform: translateY(-8px) scale(.98); }
+.er-icon {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--er-accent);
+  background: color-mix(in srgb, var(--er-accent) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--er-accent) 42%, transparent);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--er-accent) 24%, transparent);
+}
+.er-icon svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.er-main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }
+.er-title { font-size: 11px; letter-spacing: .6px; color: var(--er-accent); font-weight: 600; }
+.er-name { font-size: 14px; line-height: 1.35; color: var(--evt-text, var(--cloud)); font-weight: 600; overflow-wrap: anywhere; }
+.er-meta { font-size: 11px; color: var(--placeholder); font-variant-numeric: tabular-nums; }
+.er-close {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--placeholder);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.er-close:hover { color: var(--cloud); border-color: var(--border-strong); background: color-mix(in srgb, var(--er-accent) 14%, transparent); }
+.er-progress {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--er-accent);
+  opacity: .58;
+  transform-origin: left;
+  animation: eventReminderProgress var(--er-life, 12s) linear forwards;
+}
+@keyframes eventReminderIn {
+  from { opacity: 0; transform: translateY(-12px) scale(.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes eventReminderProgress {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+@media (max-width: 700px) {
+  .event-reminder-stack { top: 72px; width: calc(100vw - 20px); }
+  .event-reminder { border-radius: 22px; padding: 9px 10px; gap: 9px; min-width: 0; }
+  .er-icon { width: 34px; height: 34px; }
+  .er-name { font-size: 13px; }
+}
 
 /* ---------- 数据编辑 SnackBar（删除撤销，5 秒倒数光晕） ---------- */
 .de-snack-stack {
@@ -2170,6 +2564,7 @@ body {
 .de-tag { font-size: 11px; color: var(--ink-deep); background: var(--tianyi); border-radius: 7px; padding: 2px 8px; white-space: nowrap; }
 .de-tag.lunar { background: #FFD98A; }
 .de-tag.festival { background: #FFB3A7; }
+.de-tag.event { background: #9FE8FF; }
 .de-tag.off { background: rgba(255,255,255,.12); color: var(--placeholder); }
 .de-item.off { opacity: .55; }
 .de-enable { display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0; font-size: 12.5px; color: var(--placeholder); cursor: pointer; user-select: none; }
@@ -2210,6 +2605,19 @@ body {
 .de-f-kind { width:74px; flex-shrink:0; background:var(--select-bg); }
 .de-f-name { flex:1; }
 .de-f-tag { flex:2; }
+/* 事件表：年份 + 完整日期 + 可写短句的事件名 */
+.de-ehead .de-f-year-head { width:64px; flex-shrink:0; }
+.de-event-row .de-event-year { width:64px; flex:none; padding:8px 4px; text-align:center; }
+.de-ehead .de-f-date { width:196px; flex-shrink:0; }
+.de-ehead .de-f-time-head { width:92px; flex-shrink:0; }
+.de-event-row .de-event-time {
+  width:92px;
+  flex:none;
+  padding:8px 6px;
+  color-scheme:dark;
+  font-variant-numeric:tabular-nums;
+}
+.de-event-name { flex:1; min-width:180px; }
 .de-f-del { flex-shrink:0; padding:3px 9px; font-size:14px; line-height:1; }
 .de-f-leap-wrap { display:flex; align-items:center; gap:3px; font-size:12px; color:var(--placeholder); width:46px; flex-shrink:0; }
 .de-f-leap-wrap input { accent-color: var(--tianyi); }
@@ -2271,6 +2679,9 @@ body {
   .de-table { overflow-x: auto; padding-bottom: 4px; }
   .de-bhead, .de-brow { grid-template-columns:minmax(70px,1fr) minmax(80px,1.1fr) 34px 50px 124px 26px 24px; gap:4px; }
   .de-f-date-m, .de-f-date-d, .de-f-lunar-m, .de-f-lunar-d { width:44px; padding:5px 2px; }
+  .de-event-row .de-event-year, .de-ehead .de-f-year-head { width:50px; }
+  .de-ehead .de-f-date { width:124px; }
+  .de-ehead .de-f-time-head, .de-event-row .de-event-time { width:76px; }
   .de-brow .de-f-nf span { display:none; }
   .de-brow .de-lunar-date { display:none; }
   .de-brow .de-f-del { padding:3px 5px; }
@@ -2412,7 +2823,7 @@ body[data-theme] .cal-cell.today:not([data-theme]) {
 }
 body[data-theme] .cal-cell.today:not([data-theme])::after {
   background: var(--today);
-  color: var(--ink-deep);
+  color: var(--today-ink, var(--ink-deep));
 }
 body[data-theme] .cal-cell:not([data-theme]) .mk {
   background: color-mix(in srgb, var(--tianyi) 22%, transparent);
@@ -2498,6 +2909,13 @@ body[data-theme] .set-group-title { border-bottom-color: var(--border); }
   box-shadow: 0 6px 22px rgba(60, 45, 5, 0.5);
 }
 
+/* 壁纸动态取色：用运行时生成的渐变替代固定的节日主题类 */
+.big-date[data-dynamic] {
+  background: var(--big-bg);
+  border: 1px solid var(--th-border);
+  box-shadow: 0 6px 22px var(--shadow);
+}
+
 /* 月历日期小卡片：按当天节日取色 */
 .cal-cell[data-theme] {
   background: var(--cell-bg);
@@ -2531,10 +2949,10 @@ body[data-theme] .set-group-title { border-bottom-color: var(--border); }
   box-shadow: 0 0 14px color-mix(in srgb, var(--cell-today) 30%, transparent) inset,
               0 0 8px color-mix(in srgb, var(--cell-today) 36%, transparent);
 }
-.cal-cell[data-theme].today .d { color: #FFFFFF; }
+.cal-cell[data-theme].today .d { color: var(--cell-today-ink, var(--today-ink, var(--ink-deep))); }
 .cal-cell[data-theme].today::after {
   background: var(--cell-today);
-  color: var(--ink-deep);
+  color: var(--cell-today-ink, var(--today-ink, var(--ink-deep)));
 }
 .cal-cell[data-theme].selected:not(.today) {
   border: 2px solid #FFD98A;
@@ -2690,6 +3108,64 @@ body[data-theme] .tarot-daily { border-bottom-color: var(--border); }
 body[data-theme] .chong-item {
   background: color-mix(in srgb, var(--tianyi) 10%, transparent);
   border-color: color-mix(in srgb, var(--tianyi) 20%, transparent);
+}
+
+/* 动态取色：把仍然写死的金色/蓝色强调也收回到壁纸配色里，
+ * 否则壁纸是绿/紫/棕时，生日金色、选中金色、节日标签会像残留色。 */
+body[data-theme="theme-dynamic"] {
+  --warn-bg: color-mix(in srgb, var(--today) 78%, transparent);
+}
+body[data-theme="theme-dynamic"] .sub-title.fame,
+body[data-theme="theme-dynamic"] .sub-title.friend,
+body[data-theme="theme-dynamic"] .fame-list li .w,
+body[data-theme="theme-dynamic"] .friend-birth-tip .fb-solar,
+body[data-theme="theme-dynamic"] .friend-birth-tip .fb-lunar,
+body[data-theme="theme-dynamic"] #friendBirthBlock .friend-list .fb-solar,
+body[data-theme="theme-dynamic"] #friendBirthBlock .friend-list .fb-lunar,
+body[data-theme="theme-dynamic"] .cal-cell .fb-badge.t-lunar {
+  color: var(--sky);
+}
+body[data-theme="theme-dynamic"] .friend-list li::before {
+  background: var(--tianyi);
+}
+body[data-theme="theme-dynamic"] .friend-list li .w {
+  color: var(--sky);
+}
+body[data-theme="theme-dynamic"] .cal-cell[data-theme] .d { color: var(--cloud); }
+body[data-theme="theme-dynamic"] .cal-cell[data-theme] .lunar {
+  color: color-mix(in srgb, var(--cloud) 82%, transparent);
+}
+body[data-theme="theme-dynamic"] .cal-cell.today .d,
+body[data-theme="theme-dynamic"] .cal-cell[data-theme].today .d { color: var(--today-ink, var(--ink-deep)); }
+body[data-theme="theme-dynamic"] .cal-cell.today .lunar,
+body[data-theme="theme-dynamic"] .cal-cell[data-theme].today .lunar { color: color-mix(in srgb, var(--today-ink, var(--ink-deep)) 70%, transparent); }
+body[data-theme="theme-dynamic"] .sub-title.fame::before,
+body[data-theme="theme-dynamic"] .fame-list li::before {
+  background: var(--tianyi);
+}
+body[data-theme="theme-dynamic"] .cal-cell.selected:not(.today),
+body[data-theme="theme-dynamic"] .cal-cell[data-theme].selected:not(.today) {
+  border-color: var(--today);
+  background: color-mix(in srgb, var(--today) 15%, transparent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--today) 22%, transparent) inset;
+}
+body[data-theme="theme-dynamic"] .cal-cell.selected:not(.today) .d,
+body[data-theme="theme-dynamic"] .cal-cell[data-theme].selected:not(.today) .d { color: var(--ice); }
+body[data-theme="theme-dynamic"] .cal-cell.selected:not(.today) .lunar,
+body[data-theme="theme-dynamic"] .cal-cell[data-theme].selected:not(.today) .lunar { color: var(--placeholder); }
+body[data-theme="theme-dynamic"] .cal-cell.selected:not(.today) .mk,
+body[data-theme="theme-dynamic"] .cal-cell[data-theme].selected:not(.today) .mk {
+  background: color-mix(in srgb, var(--today) 22%, transparent);
+  color: var(--ice);
+}
+body[data-theme="theme-dynamic"] .cal-cell .mk.holiday,
+body[data-theme="theme-dynamic"] .cal-cell[data-theme] .mk.holiday {
+  background: color-mix(in srgb, var(--today) 26%, transparent);
+  color: var(--ice);
+}
+body[data-theme="theme-dynamic"] .de-tag.lunar {
+  background: var(--tianyi);
+  color: var(--ink-deep);
 }
 
 /* ============================================================
