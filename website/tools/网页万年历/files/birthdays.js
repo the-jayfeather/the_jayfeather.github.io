@@ -4275,4 +4275,8 @@ window.BIRTHDAYS = [
   { m: 2, d: 9, name: '安陵容', work: '甄嬛传', cal: 'lunar' },
   { m: 9, d: 13, name: '小女孩（娜娜）', work: '第五人格' },
   { m: 12, d: 7, name: '守夜人', work: '第五人格' },
+  { m: 2, d: 3, name: '雏罂粟洋子', work: '若能与你共乘海浪之上' },
+  { m: 5, d: 9, name: '李善德', work: '长安的荔枝', cal: 'lunar' },
+  { m: 7, d: 7, name: '渡良濑真水', work: '你在月夜里，闪耀光辉' },
+  { m: 3, d: 12, name: '冈田卓也', work: '你在月夜里，闪耀光辉' },
 ];
