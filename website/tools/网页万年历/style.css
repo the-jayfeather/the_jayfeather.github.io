@@ -2695,7 +2695,7 @@ body[data-theme] .chong-item {
 /* ============================================================
  * 主题切换扩散动画
  * 使用 View Transition：旧主题页面留在下层，新主题页面作为快照
- * 从点击位置按所选形状展开并盖住旧主题；动画结束前不会提前换色。
+ * 从扩散焦点按所选形状展开并盖住旧主题；动画结束前不会提前换色。
  * ============================================================ */
 ::view-transition-group(root),
 ::view-transition-image-pair(root),
@@ -2704,6 +2704,12 @@ body[data-theme] .chong-item {
   animation: none !important;
   mix-blend-mode: normal;
   opacity: 1;
+}
+/* 扩散特效位于浏览器 top layer，并显式抬到最高层：
+ * 设置抽屉、搜索抽屉、数据编辑、Toast 等任何界面都不能盖住它。 */
+::view-transition,
+::view-transition-group(root) {
+  z-index: 2147483647;
 }
 ::view-transition-old(root) { z-index: 1; }
 ::view-transition-new(root) { z-index: 2; }

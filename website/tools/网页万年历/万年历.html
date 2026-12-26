@@ -237,7 +237,7 @@
           <div class="set-row">
             <div>
               <div>主题色切换特效</div>
-              <div class="desc">点击日期切换主题时，从点击位置向外扩散的形状</div>
+              <div class="desc">点击日期切换主题时，从扩散焦点（按钮中心或鼠标位置）向外扩散的形状</div>
             </div>
             <select class="de-select" id="setThemeFx" style="width:190px;max-width:100%;flex:none;">
               <option value="ripple">水波涟漪</option>
@@ -245,6 +245,16 @@
               <option value="square">方块</option>
               <option value="hexagon">六边形</option>
             </select>
+          </div>
+          <div class="set-row">
+            <div>
+              <div>日期切换特效</div>
+              <div class="desc">即使主题色没有变化，切换日期时也播放扩散特效</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="setDateSwitchFx">
+              <span class="slider"></span>
+            </label>
           </div>
         </div>
       </section>
@@ -696,7 +706,8 @@ var DEFAULT_SETTINGS = {
   colorRightCell: true,       // 右侧日历日期小卡跟随节日换色
   colorTheme: true,           // 整体主题跟随节日换色
   normalTheme: 'theme-tianyi',// 无节日/关闭跟随时使用的常规主题
-  themeFx: 'ripple'           // 主题切换扩散特效：ripple/circle/square/hexagon
+  themeFx: 'ripple',          // 主题切换扩散特效：ripple/circle/square/hexagon
+  dateSwitchFx: true          // 日期切换特效（主题色不变也播放）
 };
 var settings = loadSettings();
 function loadSettings() {
@@ -1159,7 +1170,7 @@ function themeClipHex(cx, cy, radius) {
   return themeClipPoly(points);
 }
 
-/* 计算四种切换形状的裁剪关键帧。新主题快照按这个形状从点击位置展开，
+/* 计算四种切换形状的裁剪关键帧。新主题快照按这个形状从扩散焦点展开，
  * 旧主题始终留在下面，直到新主题完全覆盖后才结束过渡。 */
 function themeRevealFrames(fx, x, y) {
   var vw = window.innerWidth || 1, vh = window.innerHeight || 1;
@@ -1208,8 +1219,32 @@ function themeRevealFrames(fx, x, y) {
 
 var themeSwitchSeq = 0;
 
+/* “扩散焦点”：主题切换特效出发的中心点。
+ * 由按钮触发时取按钮中心；没有按钮作为扩散焦点时，取鼠标所在位置。 */
+var lastPointer = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+document.addEventListener('pointermove', function (e) {
+  lastPointer.x = e.clientX; lastPointer.y = e.clientY;
+}, { passive: true });
+document.addEventListener('pointerdown', function (e) {
+  lastPointer.x = e.clientX; lastPointer.y = e.clientY;
+}, { passive: true });
+
+function themeFocusPoint(el, ev) {
+  var btn = el && el.closest ? el.closest('button') : null;
+  if (btn) {
+    var br = btn.getBoundingClientRect();
+    if (br.width || br.height) {
+      return { x: br.left + br.width / 2, y: br.top + br.height / 2 };
+    }
+  }
+  if (ev && (ev.clientX || ev.clientY)) {
+    return { x: ev.clientX, y: ev.clientY };
+  }
+  return { x: lastPointer.x, y: lastPointer.y };
+}
+
 /* 主题切换：用浏览器原生 View Transition 把“新主题页面”作为快照，
- * 从点击位置用所选形状裁开并盖住旧主题；动画结束前旧主题一直可见。 */
+ * 从扩散焦点用所选形状裁开并盖住旧主题；动画结束前旧主题一直可见。 */
 function playThemeSwitch(x, y, key, updateFn) {
   if (!THEMES[key]) { updateFn(); return; }
   if (!document.startViewTransition || !document.documentElement.animate) {
@@ -3197,12 +3232,25 @@ $('nextBtn').addEventListener('click', function () {
   else { view.year = clampY(view.year + 100); }
   renderContent();
 });
-$('todayBtn').addEventListener('click', function () {
-  sel.y = today.y; sel.m = today.m; sel.d = today.d;
-  view.year = today.y; view.month = today.m;
-  view.mode = 'month';
-  syncTabs();
-  renderAll();
+$('todayBtn').addEventListener('click', function (e) {
+  /* 按钮就是扩散焦点：主题需要变化时，从“今”按钮中心向外揭开新主题 */
+  var focus = themeFocusPoint(this, e);
+  var oldThemeKey = globalThemeKey();
+  var nextThemeKey = settings.colorTheme
+    ? (festThemeOf(today.y, today.m, today.d) || normalThemeKey())
+    : normalThemeKey();
+  function goToday() {
+    sel.y = today.y; sel.m = today.m; sel.d = today.d;
+    view.year = today.y; view.month = today.m;
+    view.mode = 'month';
+    syncTabs();
+    renderAll();
+  }
+  if (oldThemeKey !== nextThemeKey || settings.dateSwitchFx) {
+    playThemeSwitch(focus.x, focus.y, nextThemeKey, goToday);
+  } else {
+    goToday();
+  }
 });
 
 $('calWrap').addEventListener('click', function (e) {
@@ -3210,18 +3258,17 @@ $('calWrap').addEventListener('click', function (e) {
   if (!t) return;
   var y = +t.dataset.y, m = t.dataset.m ? +t.dataset.m : 0, d = t.dataset.d ? +t.dataset.d : 0;
   if (t.classList.contains('cal-cell')) {
-    /* 主题切换：新主题从被点击的日期卡向外揭开，动画本身完成换色 */
+    /* 主题切换：日期卡不是按钮，扩散焦点取鼠标位置，新主题由此向外揭开 */
     var oldThemeKey = globalThemeKey();
     var nextThemeKey = (settings.colorTheme ? (festThemeOf(y, m, d) || normalThemeKey()) : normalThemeKey());
-    var rx = e.clientX, ry = e.clientY, rect = t.getBoundingClientRect();
-    if (!rx && !ry) { rx = rect.left + rect.width / 2; ry = rect.top + rect.height / 2; }
+    var focus = themeFocusPoint(t, e);
     sel.y = y; sel.m = m; sel.d = d;
     /* 点击暗色的上月/下月日期：跳转到对应月份 */
     if (t.classList.contains('ghost')) {
       view.mode = 'month'; view.year = y; view.month = m;
     }
-    if (oldThemeKey !== nextThemeKey) {
-      playThemeSwitch(rx, ry, nextThemeKey, renderAll);
+    if (oldThemeKey !== nextThemeKey || settings.dateSwitchFx) {
+      playThemeSwitch(focus.x, focus.y, nextThemeKey, renderAll);
     } else {
       renderAll();
     }
@@ -3458,21 +3505,33 @@ function renderSearch(kw) {
   var els = box.querySelectorAll('.search-item');
   for (i = 0; i < els.length; i++) {
     (function (idx) {
-      els[idx].addEventListener('click', function () { jumpToResult(items[idx]); });
+      els[idx].addEventListener('click', function (e) { jumpToResult(items[idx], e); });
     })(i);
   }
 }
-function jumpToResult(it) {
+function jumpToResult(it, ev) {
   var now = TimeSrc.nowDate();
   var y0 = now.getFullYear(), m0 = now.getMonth() + 1, d0 = now.getDate();
   var target;
   if (it.lm) target = nextSolarFromLunar(it.lm, it.ld, y0, m0, d0);
   else target = nextSolar(it.m, it.d, y0, m0, d0);
   if (!target) { toast('未找到对应日期'); return; }
-  sel.y = target.y; sel.m = target.m; sel.d = target.d;
-  view.mode = 'month'; view.year = target.y; view.month = target.m;
-  closeSearch();
-  syncTabs(); renderAll();
+  var oldThemeKey = globalThemeKey();
+  var nextThemeKey = settings.colorTheme
+    ? (festThemeOf(target.y, target.m, target.d) || normalThemeKey())
+    : normalThemeKey();
+  var focus = themeFocusPoint(ev && ev.target, ev);
+  function goResult() {
+    sel.y = target.y; sel.m = target.m; sel.d = target.d;
+    view.mode = 'month'; view.year = target.y; view.month = target.m;
+    closeSearch();
+    syncTabs(); renderAll();
+  }
+  if (oldThemeKey !== nextThemeKey || settings.dateSwitchFx) {
+    playThemeSwitch(focus.x, focus.y, nextThemeKey, goResult);
+  } else {
+    goResult();
+  }
   var lu = lunarTxtOf(target.y, target.m, target.d);
   toast('已跳转：' + target.y + '年' + target.m + '月' + target.d + '日' + (lu ? '（农历' + lu + '）' : ''));
 }
@@ -3524,6 +3583,7 @@ function syncSettingsUI() {
   $('setNormalTheme').value = normalThemeKey();
   $('setThemeFx').value = (['ripple', 'circle', 'square', 'hexagon'].indexOf(settings.themeFx) >= 0)
     ? settings.themeFx : 'ripple';
+  $('setDateSwitchFx').checked = settings.dateSwitchFx;
   $('modeAuto').classList.toggle('active', TimeSrc.mode === 'auto');
   $('modeLocal').classList.toggle('active', TimeSrc.mode === 'local');
   updateLunarDetailSubs();
@@ -3565,16 +3625,26 @@ var SET_KEY = {
   setDetailMansion: 'showDetailMansion', setLiuYao: 'showLiuYao',
   setShen: 'showShen', setDetailLuckHour: 'showDetailLuckHour', setPengZu: 'showPengZu', setTaoLi: 'showTaoLi', setFoLi: 'showFoLi',
   setDetailSun: 'showDetailSun', setDetailMoonRise: 'showDetailMoonRise', setTide: 'showTide', setTideBig: 'showTideBig',
-  setColorLeftCard: 'colorLeftCard', setColorRightCell: 'colorRightCell', setColorTheme: 'colorTheme'
+  setColorLeftCard: 'colorLeftCard', setColorRightCell: 'colorRightCell', setColorTheme: 'colorTheme',
+  setDateSwitchFx: 'dateSwitchFx'
 };
 for (var sk in SET_KEY) {
   (function (id, key) {
-    $(id).addEventListener('change', function () {
+    $(id).addEventListener('change', function (e) {
+      var oldThemeKey = (key === 'colorTheme') ? globalThemeKey() : '';
       settings[key] = this.checked;
       saveSettings();
       $('quickLunar').checked = settings.showLunar;
       if (key === 'showLunarDetail') updateLunarDetailSubs();
       if (key === 'showFriendBirth') updateFriendSubs();
+      if (key === 'colorTheme') {
+        var newThemeKey = globalThemeKey();
+        if (oldThemeKey !== newThemeKey) {
+          var focus = themeFocusPoint(this, e);
+          playThemeSwitch(focus.x, focus.y, newThemeKey, renderAll);
+          return;
+        }
+      }
       renderAll();
     });
   })(sk, SET_KEY[sk]);
@@ -3584,10 +3654,17 @@ $('setBirthLayout').addEventListener('change', function () {
   saveSettings();
   extApplyBirthLayout();
 });
-$('setNormalTheme').addEventListener('change', function () {
+$('setNormalTheme').addEventListener('change', function (e) {
+  var oldThemeKey = globalThemeKey();
   settings.normalTheme = this.value;
   saveSettings();
-  renderAll();
+  var newThemeKey = globalThemeKey();
+  if (oldThemeKey !== newThemeKey) {
+    var focus = themeFocusPoint(this, e);
+    playThemeSwitch(focus.x, focus.y, newThemeKey, renderAll);
+  } else {
+    renderAll();
+  }
 });
 $('setThemeFx').addEventListener('change', function () {
   var v = this.value;
@@ -5049,7 +5126,7 @@ function rolloverDay() {
     if (view.mode === 'month') syncTabs();
   }
   var newTheme = globalThemeKey();
-  if (wasSelToday && oldTheme !== newTheme) {
+  if (wasSelToday && (oldTheme !== newTheme || settings.dateSwitchFx)) {
     playThemeSwitch(origin.x, origin.y, newTheme, renderAll);
   } else {
     renderAll();
