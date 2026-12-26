@@ -2358,15 +2358,19 @@ function friendExportItem(f, kind) {
   var suffix = friendBirthSuffix(f, kind);
   var sep = friendAgeOf(f) === null ? ' ' : '';
   var tone = kind === 'lunar' ? 'warm' : 'text';
+  var parts = [];
+  if (tag) {
+    parts.push({ t: tag, color: 'warm', size: 13 });
+    /* 与网页一致：身份达到 13 个字时，姓名与生日另起一行 */
+    if (friendTagIsLong(tag)) parts.push({ br: true });
+    else parts.push({ t: sep, color: tone, size: 13 });
+  }
+  parts.push({ t: f.name, color: tone, size: 14, bold: true });
+  parts.push({ t: suffix, color: tone, size: 14 });
   return {
     text: (tag ? tag + sep : '') + f.name + suffix,
     tone: tone,
-    parts: [
-      { t: tag, color: 'warm', size: 13 },
-      { t: tag ? sep : '', color: tone, size: 13 },
-      { t: f.name, color: tone, size: 14, bold: true },
-      { t: suffix, color: tone, size: 14 }
-    ]
+    parts: parts
   };
 }
 
@@ -2445,6 +2449,10 @@ function layoutParts(ctx, parts, maxWidth) {
   }
   for (var p = 0; p < parts.length; p++) {
     var part = parts[p];
+    if (part.br) {
+      if (line.length) { lines.push(line); line = []; x = 0; }
+      continue;
+    }
     var txt = part.t || '';
     var size = part.size || 14;
     var bold = !!part.bold;
