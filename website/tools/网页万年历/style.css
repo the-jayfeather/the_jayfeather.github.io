@@ -26,8 +26,10 @@
   --scroll: #44688C;
   --placeholder: #739CBF;
   --today: #FF8A75;
-  --today-ink: #0B3A57;
+  --today-ink: #FFF0EA;
+  --today-badge-ink: #4A1D18;
   --cell-today-ink: var(--today-ink);
+  --cell-today-badge-ink: var(--today-badge-ink);
   --warn-bg: rgba(255, 168, 148, 0.78);
   /* 事件提醒卡片的默认色（未启用节日主题时的兜底） */
   --evt-mark: #BBEEFF;
@@ -1126,7 +1128,9 @@ body.custom-bg-on .event-reminder {
 .cal-cell.ghost:hover:not(.today):not(.selected) { opacity: 0.8; background: rgba(102, 204, 255, 0.10); }
 .cal-cell.today {
   border-color: var(--today);
-  background: color-mix(in srgb, var(--today) 22%, transparent);
+  /* 今日格用主题底色承接节日色，避免 22% 半透明叠到不同卡片上后
+     实际底色忽明忽暗，导致浅色数字在某些主题里对比不足。 */
+  background: color-mix(in srgb, var(--today) 17%, var(--bg));
   box-shadow: 0 0 14px color-mix(in srgb, var(--today) 30%, transparent) inset,
               0 0 8px color-mix(in srgb, var(--today) 36%, transparent);
 }
@@ -1140,7 +1144,7 @@ body.custom-bg-on .event-reminder {
   padding: 2px 5px;
   border-radius: 9999px;
   background: var(--today);
-  color: var(--today-ink, var(--ink-deep));
+  color: var(--today-badge-ink, var(--ink-deep));
   font-weight: bold;
 }
 /* 自行点击选中的日期（非今天）用暖金色区分于今日的蓝色 */
@@ -2817,13 +2821,13 @@ body[data-theme] .navbar { background: var(--bar); }
 body[data-theme] .panel { border-color: var(--border); }
 body[data-theme] .cal-cell.today:not([data-theme]) {
   border-color: var(--today);
-  background: color-mix(in srgb, var(--today) 22%, transparent);
+  background: color-mix(in srgb, var(--today) 17%, var(--bg));
   box-shadow: 0 0 14px color-mix(in srgb, var(--today) 30%, transparent) inset,
               0 0 8px color-mix(in srgb, var(--today) 36%, transparent);
 }
 body[data-theme] .cal-cell.today:not([data-theme])::after {
   background: var(--today);
-  color: var(--today-ink, var(--ink-deep));
+  color: var(--today-badge-ink, var(--ink-deep));
 }
 body[data-theme] .cal-cell:not([data-theme]) .mk {
   background: color-mix(in srgb, var(--tianyi) 22%, transparent);
@@ -2945,14 +2949,14 @@ body[data-theme] .set-group-title { border-bottom-color: var(--border); }
 }
 .cal-cell[data-theme].today {
   border-color: var(--cell-today);
-  background: color-mix(in srgb, var(--cell-today) 22%, transparent);
+  background: color-mix(in srgb, var(--cell-today) 17%, var(--cell-base, var(--bg)));
   box-shadow: 0 0 14px color-mix(in srgb, var(--cell-today) 30%, transparent) inset,
               0 0 8px color-mix(in srgb, var(--cell-today) 36%, transparent);
 }
 .cal-cell[data-theme].today .d { color: var(--cell-today-ink, var(--today-ink, var(--ink-deep))); }
 .cal-cell[data-theme].today::after {
   background: var(--cell-today);
-  color: var(--cell-today-ink, var(--today-ink, var(--ink-deep)));
+  color: var(--cell-today-badge-ink, var(--today-badge-ink, var(--ink-deep)));
 }
 .cal-cell[data-theme].selected:not(.today) {
   border: 2px solid #FFD98A;
@@ -3200,3 +3204,360 @@ body.vt-theme-switch,
 body.vt-theme-switch * {
   transition: none !important;
 }
+
+/* ============================================================
+ * 日报 · 设置筛选
+ * ============================================================ */
+.report-filter-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 12px;
+  margin-top: 10px;
+}
+.report-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--cloud);
+}
+.report-filter-field > span {
+  color: var(--ice);
+  font-size: 12px;
+}
+.report-filter-input {
+  width: 100%;
+  min-height: 58px;
+  resize: vertical;
+  background: var(--bar);
+  color: var(--cloud);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.report-filter-input::placeholder { color: var(--placeholder); }
+.report-filter-input:focus {
+  outline: none;
+  border-color: var(--tianyi);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tianyi) 14%, transparent);
+}
+
+/* ============================================================
+ * 日报 · 大号弹窗
+ * ============================================================ */
+body.daily-report-open { overflow: hidden; }
+.daily-report-mask {
+  z-index: 2200;
+  padding: 24px;
+  background: rgba(2, 14, 25, 0.78);
+  backdrop-filter: blur(6px);
+}
+.daily-report {
+  width: min(1000px, calc(100vw - 32px));
+  max-height: 96vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 80% at 12% 0%, color-mix(in srgb, var(--tianyi) 12%, transparent), transparent 56%),
+    linear-gradient(150deg,
+      color-mix(in srgb, var(--bg) 82%, #0A3352),
+      color-mix(in srgb, var(--bg) 96%, #001018));
+  border: 1px solid color-mix(in srgb, var(--tianyi) 30%, transparent);
+  border-radius: 26px;
+  box-shadow: 0 30px 90px rgba(1, 9, 17, 0.72);
+  transform: translateY(18px) scale(0.985);
+  transition: transform 0.28s cubic-bezier(.2,.8,.2,1);
+}
+.daily-report-mask.open .daily-report { transform: none; }
+.daily-report-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 18px;
+  padding: 24px 28px 16px;
+  border-bottom: 1px solid color-mix(in srgb, var(--tianyi) 16%, transparent);
+  flex-shrink: 0;
+}
+.daily-report-brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+.daily-report-heading { min-width: 0; }
+.daily-report-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 19px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  position: relative;
+  background:
+    radial-gradient(circle at 28% 15%, rgba(255, 255, 255, .42), transparent 43%),
+    linear-gradient(145deg,
+      color-mix(in srgb, var(--tianyi) 84%, #ffffff),
+      color-mix(in srgb, var(--tianyi) 40%, #071b2b));
+  border: 1px solid rgba(255, 255, 255, .34);
+  box-shadow:
+    0 12px 26px color-mix(in srgb, var(--tianyi) 24%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, .46);
+}
+.daily-report-icon::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, .18);
+  pointer-events: none;
+}
+.daily-report-glyph {
+  width: 39px;
+  height: 39px;
+  display: block;
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 2px 2px rgba(3, 20, 35, .34));
+}
+.dr-glyph-back { fill: rgba(255, 255, 255, .2); }
+.dr-glyph-page { fill: #F8FCFF; }
+.dr-glyph-fold {
+  fill: none;
+  stroke: rgba(255, 255, 255, .9);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.dr-glyph-mast { fill: color-mix(in srgb, var(--today) 72%, #8A3B00); }
+.dr-glyph-photo { fill: color-mix(in srgb, var(--tianyi) 62%, #173A55); }
+.dr-glyph-sun {
+  fill: #FF8C66;
+  stroke: #6E2A16;
+  stroke-width: 1.15;
+}
+.dr-glyph-rays {
+  fill: none;
+  stroke: #FF8C66;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.dr-glyph-line {
+  fill: none;
+  stroke: #2B4D67;
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: .6;
+}
+.daily-report-eyebrow {
+  color: var(--tianyi);
+  font-size: 11px;
+  letter-spacing: .22em;
+  margin-bottom: 4px;
+  opacity: .9;
+}
+.daily-report-head h2 {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.2;
+  color: var(--cloud);
+  letter-spacing: .04em;
+}
+.daily-report-date {
+  margin-top: 6px;
+  color: var(--ice);
+  font-size: 13px;
+  opacity: .82;
+}
+.daily-report-close {
+  width: 40px;
+  height: 40px;
+  font-size: 25px;
+  flex: none;
+}
+.daily-report-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: 14px;
+  padding: 18px 24px 22px;
+  overflow-y: auto;
+  min-height: 0;
+}
+.dr-section {
+  min-width: 0;
+  min-height: 104px;
+  padding: 14px 16px 15px;
+  background: color-mix(in srgb, var(--card-bg) 76%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+}
+.dr-section.wide { grid-column: 1 / -1; }
+.dr-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.dr-section-head h3 {
+  margin: 0;
+  color: var(--cloud);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: .04em;
+}
+.dr-count {
+  min-width: 24px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tianyi) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tianyi) 24%, transparent);
+  color: var(--tianyi);
+  font-size: 11px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.dr-empty {
+  color: var(--placeholder);
+  font-size: 13px;
+  padding: 7px 2px 4px;
+}
+.daily-report-body > .dr-empty {
+  grid-column: 1 / -1;
+  padding: 22px 18px;
+  text-align: center;
+}
+.dr-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dr-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--tianyi) 24%, transparent);
+  background: color-mix(in srgb, var(--tianyi) 9%, transparent);
+  color: var(--cloud);
+  font-size: 13px;
+  line-height: 1.2;
+}
+.dr-chip-type {
+  color: var(--tianyi);
+  font-size: 10px;
+  opacity: .82;
+}
+.dr-event-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-right: 3px;
+}
+.dr-event-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 5px 0;
+  border-bottom: 1px dashed color-mix(in srgb, var(--tianyi) 13%, transparent);
+}
+.dr-event-row:last-child { border-bottom: 0; }
+.dr-event-time {
+  flex: none;
+  min-width: 42px;
+  color: var(--tianyi);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.dr-event-name {
+  color: var(--cloud);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.dr-birth-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  padding-right: 3px;
+}
+.dr-birth-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 4px 0;
+  border-bottom: 1px dashed color-mix(in srgb, var(--tianyi) 13%, transparent);
+}
+.dr-birth-row:last-child { border-bottom: 0; }
+.dr-tag {
+  flex: none;
+  margin-top: 2px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tianyi) 14%, transparent);
+  color: var(--tianyi);
+  font-size: 10px;
+  line-height: 1.6;
+}
+.dr-birth-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dr-person {
+  color: var(--cloud);
+  font-size: 14px;
+  line-height: 1.45;
+  word-break: break-word;
+}
+.dr-note {
+  color: var(--ice);
+  font-size: 12px;
+  opacity: .82;
+}
+.dr-meta {
+  color: var(--placeholder);
+  font-size: 11.5px;
+  line-height: 1.4;
+  word-break: break-word;
+}
+.daily-report-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 24px 15px;
+  border-top: 1px solid color-mix(in srgb, var(--tianyi) 16%, transparent);
+  color: var(--placeholder);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.daily-report-ok {
+  flex: none;
+  padding: 8px 20px;
+  border-radius: 999px;
+  border-color: color-mix(in srgb, var(--tianyi) 45%, transparent);
+  color: var(--tianyi);
+}
+
+@media (max-width: 760px) {
+  .report-filter-grid { grid-template-columns: 1fr; }
+  .daily-report-mask { padding: 12px; }
+  .daily-report { width: 100%; max-height: 94vh; border-radius: 20px; }
+  .daily-report-head { padding: 18px 18px 12px; }
+  .daily-report-brand { gap: 11px; }
+  .daily-report-icon { width: 48px; height: 48px; border-radius: 15px; }
+  .daily-report-icon::after { inset: 4px; border-radius: 11px; }
+  .daily-report-glyph { width: 31px; height: 31px; }
+  .daily-report-eyebrow { font-size: 10px; letter-spacing: .16em; }
+  .daily-report-head h2 { font-size: 24px; }
+  .daily-report-body { grid-template-columns: 1fr; padding: 14px; gap: 10px; }
+  .dr-section.wide { grid-column: auto; }
+  .daily-report-foot { padding: 11px 16px 13px; gap: 10px; }
+}
+
