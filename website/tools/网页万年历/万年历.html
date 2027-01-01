@@ -92,6 +92,7 @@
         </div>
       </div>
       <div id="friendBirthBlock"></div>
+      <div class="friend-age-mode-badge" id="friendAgeModeBadge" title="当前显示岁数为虚岁" hidden>当前显示岁数为虚岁</div>
     </section>
     <section class="panel history-panel" id="panelHistory" data-key="showHistory">
       <div class="history-head">
@@ -505,6 +506,28 @@
       </section>
 
       <section class="set-section">
+        <h3 class="set-section-title">节日特效</h3>
+        <div class="set-group">
+          <div class="set-row">
+            <div>
+              <div>节日特效</div>
+              <div class="desc">元旦、春节当天首次打开或跨日时播放；播放期间及结束后 3 秒内不弹出日报</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="setHolidayFx"><span class="slider"></span></label>
+          </div>
+          <div class="set-row">
+            <div>
+              <div>节日特效音效</div>
+              <div class="desc">为烟花升空与爆炸播放真实烟花录音，同类随机变体；浏览器限制自动播放时，先点击页面一次即可启用</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="setHolidayFxSound"><span class="slider"></span></label>
+          </div>
+          <div class="set-hint">每天首次播放一次；关闭后不再自动播放。</div>
+          <div class="set-hint">音效仅在节日特效播放时生效；关闭节日特效后不会播放。</div>
+        </div>
+      </section>
+
+      <section class="set-section">
         <h3 class="set-section-title">左侧日期面板</h3>
         <div class="set-group">
           <h4 class="set-group-title">日期详情</h4>
@@ -682,6 +705,16 @@
               </div>
               <label class="switch"><input type="checkbox" id="setFriendAge"><span class="slider"></span></label>
             </div>
+            <div class="set-row sub-row">
+              <div>
+                <div>显示的岁数</div>
+                <div class="desc">周岁按生日年份差；虚岁按农历年递增</div>
+              </div>
+              <select class="de-select" id="setFriendAgeMode" style="width:110px;flex:none;">
+                <option value="zhu">周岁</option>
+                <option value="xu">虚岁</option>
+              </select>
+            </div>
           </div>
         </div>
         <div class="set-group">
@@ -781,8 +814,37 @@
     </div>
     <div class="daily-report-body" id="dailyReportBody"></div>
     <div class="daily-report-foot">
-      <span id="dailyReportFootNote">日报每天首次打开时出现，可在设置中关闭</span>
+      <div class="daily-report-foot-left">
+        <span class="dr-age-mode-note" id="dailyReportAgeMode" hidden>当前显示岁数为虚岁</span>
+        <span id="dailyReportFootNote">日报每天首次打开时出现，可在设置中关闭</span>
+      </div>
       <button class="tool-btn daily-report-ok" id="dailyReportOk" type="button">知道了</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 节日特效层 ================= -->
+<div class="holiday-fx-layer" id="holidayFxLayer" hidden aria-hidden="true">
+  <div class="holiday-fx-dim" id="holidayFxDim"></div>
+  <canvas class="holiday-fx-canvas" id="holidayFxCanvas"></canvas>
+</div>
+
+<!-- 隐藏快捷键 Ctrl+Alt+C 打开的节日特效预览窗 -->
+<div class="modal-mask" id="holidayFxDialogMask">
+  <div class="modal holiday-fx-dialog" role="dialog" aria-modal="true" aria-labelledby="holidayFxDialogTitle">
+    <div class="modal-head">
+      <h2 id="holidayFxDialogTitle">节日特效 · SE</h2>
+      <button class="modal-close" id="holidayFxDialogClose" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="holiday-fx-dialog-body">
+      <div class="holiday-fx-dialog-desc">Special Effects · 选择一个节日特效进行预览</div>
+      <select class="de-select holiday-fx-select" id="holidayFxSelect" aria-label="选择节日特效">
+        <option value="newyear">元旦 · 跨年烟花</option>
+        <option value="spring">春节 · 烟花</option>
+      </select>
+      <div class="holiday-fx-dialog-actions">
+        <button class="tool-btn" id="holidayFxPlay" type="button">播放</button>
+      </div>
     </div>
   </div>
 </div>
@@ -930,6 +992,8 @@ var DEFAULT_SETTINGS = {
   showBagua: true,
   showEvents: true,           // 今日事件（有事件时才显示）
   dailyReport: true,          // 每天首次打开时显示日报
+  holidayFx: true,            // 元旦 / 春节节日特效（默认开启）
+  holidayFxSound: true,       // 节日特效音效（默认开启）
   reportBirthWhitelist: '',   // 日报 · 今日生日字符白名单
   reportBirthBlacklist: '',   // 日报 · 今日生日字符黑名单
   reportCharWhitelist: '',    // 日报 · 二次元生日字符白名单
@@ -947,6 +1011,7 @@ var DEFAULT_SETTINGS = {
   showFriendBdList: false,   // 今日生日区下方显示生日人员
   showFriendLunar: false,    // 农历生日显示（默认关闭，仅亲友生日子项）
   showFriendAge: true,       // 亲友生日岁数（填有出生年时显示，默认开启）
+  friendAgeMode: 'zhu',      // 显示的岁数：zhu=周岁（默认）/ xu=虚岁
   birthLayout: 'auto',       // 生日表布局：auto / split / inline
   /* 农历详细信息单项开关 */
   showDetailLunar: true,      // 农历
@@ -1014,10 +1079,13 @@ function loadSettings() {
       s.fxRotateAmount = (isFinite(fra) && fra >= 10 && fra <= 180) ? fra : 45;
       var fsp = parseInt(s.fxSpeed, 10);
       s.fxSpeed = (isFinite(fsp) && fsp >= 50 && fsp <= 200) ? fsp : 100;
+      s.friendAgeMode = s.friendAgeMode === 'xu' ? 'xu' : 'zhu';
       var fxFocusKeys = ['pointer', 'today', 'bottom-left', 'top-left', 'bottom-right', 'top-right', 'top-center', 'bottom-center'];
       s.fxFocus = fxFocusKeys.indexOf(s.fxFocus) >= 0 ? s.fxFocus : 'today';
       s.shortcutsOn = s.shortcutsOn !== false;
       s.dailyReport = s.dailyReport !== false;
+      s.holidayFx = s.holidayFx !== false;
+      s.holidayFxSound = s.holidayFxSound !== false;
       s.reportBirthWhitelist = typeof s.reportBirthWhitelist === 'string' ? s.reportBirthWhitelist : '';
       s.reportBirthBlacklist = typeof s.reportBirthBlacklist === 'string' ? s.reportBirthBlacklist : '';
       s.reportCharWhitelist = typeof s.reportCharWhitelist === 'string' ? s.reportCharWhitelist : '';
@@ -2160,7 +2228,7 @@ document.addEventListener('keydown', function (e) {
   if (!e.ctrlKey || !e.altKey || e.shiftKey || e.metaKey) return;
   if (e.getModifierState && e.getModifierState('AltGraph')) return;
   var key = String(e.key || '').toLowerCase();
-  if (['s', 'e', 'p', 'r', 't', 'h', 'n'].indexOf(key) < 0) return;
+  if (['s', 'e', 'p', 'r', 't', 'h', 'n', 'c'].indexOf(key) < 0) return;
   e.preventDefault();
   e.stopPropagation();
   if (key === 's') toggleShortcutSearch();
@@ -2170,6 +2238,7 @@ document.addEventListener('keydown', function (e) {
   else if (key === 't') cycleThemeShortcut();
   else if (key === 'h') jumpToToday(themeFocusPoint(null, null));
   else if (key === 'n') syncTimeShortcut();
+  else if (key === 'c') toggleHolidayFxDialog();
 }, true);
 
 function themeFxName() {
@@ -2641,20 +2710,43 @@ function friendsLunarOf(lm, ld, isLeap) {
   for (i = 0; i < ex.length; i++) if (!ex[i].noFriend && isFriendRow(ex[i]) && ex[i].lm === lm && ex[i].ld === ld && ((ex[i].isLeap || false) === !!isLeap)) out.push(ex[i]);
   return dedupeFriends(out);
 }
-function friendAgeOf(f) {
+function friendAgeOf(f, year) {
   if (!settings.showFriendAge) return null;
   var by = parseInt(f && f.y, 10);
   if (!isFinite(by) || by < 1900 || by > 2100) return null;
-  var age = sel.y - by + 1;
+  var nowY = parseInt(year, 10);
+  if (!isFinite(nowY)) nowY = sel.y;
+  var age;
+  if (settings.friendAgeMode === 'xu') {
+    age = friendXuAge(f, by, nowY);
+  } else {
+    /* 周岁：生日当年的年份 - 出生年份，不再额外 +1 */
+    age = nowY - by;
+  }
   if (age < 1 || age > 150) return null;
   return age;
+}
+/* 虚岁：出生即 1 岁，之后每过一个农历年加 1 岁。
+   按“生日当天”的农历年与“出生当天”的农历年计算，跨春节不会算错。 */
+function friendXuAge(f, by, nowY) {
+  var bm = parseInt(f && f.m, 10), bd = parseInt(f && f.d, 10);
+  if (isFinite(bm) && isFinite(bd)) {
+    try {
+      var bLunar = L.solarToLunar(by, bm, bd);
+      var nLunar = L.solarToLunar(nowY, bm, bd);
+      if (bLunar && nLunar && isFinite(bLunar.lYear) && isFinite(nLunar.lYear)) {
+        return nLunar.lYear - bLunar.lYear + 1;
+      }
+    } catch (e) { /* 落到下面的按公历年估算 */ }
+  }
+  return nowY - by + 1;
 }
 function friendBirthSuffix(f, kind) {
   var age = friendAgeOf(f);
   var cal = kind === 'lunar' ? '农历' : '新历';
   return age === null ? ' 的' + cal + '生日' : '的' + age + '岁' + cal + '生日';
 }
-/* 亲友生日文案：无出生年 '身份（详细信息） 姓名 的新历生日'；有出生年 '身份（详细信息）姓名 的15岁新历生日' */
+/* 亲友生日文案：无出生年 '身份（详细信息） 姓名 的新历生日'；有出生年 '身份（详细信息）姓名 的14岁新历生日' */
 function friendBirthText(f, kind) {
   var tag = f.cls ? f.role + '（' + f.cls + '）' : (f.role ? f.role : '');
   var age = friendAgeOf(f);
@@ -3883,7 +3975,11 @@ function renderFriendBirth(info) {
   if (settings.showFriendBirth && settings.showFriendBdList && settings.showFriendLunar && info && !info.lunar.outOfRange) {
     lunar = friendsLunarOf(info.lunar.lMonth, info.lunar.lDay, info.lunar.isLeap);
   }
-  if (!solar.length && !lunar.length) { block.style.display = 'none'; return; }
+  if (!solar.length && !lunar.length) {
+    block.style.display = 'none';
+    updateFriendAgeBadge(false);
+    return;
+  }
   block.style.display = '';
   block.innerHTML =
     '<h4 class="sub-title friend">亲友</h4>' +
@@ -3895,6 +3991,22 @@ function renderFriendBirth(info) {
       return '<li>' + friendBirthParts(f, 'lunar') + '</li>';
     }).join('') +
     '</ul>';
+  updateFriendAgeBadge(true, solar.concat(lunar));
+}
+
+/* 使用虚岁时，在今日生日卡片右下角标注 */
+function updateFriendAgeBadge(show, friends) {
+  var badge = $('friendAgeModeBadge'), panel = $('panelBirthday');
+  if (!badge || !panel) return;
+  var hasAge = false;
+  if (show && friends) {
+    for (var i = 0; i < friends.length; i++) {
+      if (friendAgeOf(friends[i]) !== null) { hasAge = true; break; }
+    }
+  }
+  var on = !!show && hasAge && settings.showFriendAge && settings.friendAgeMode === 'xu';
+  badge.hidden = !on;
+  panel.classList.toggle('age-mode-xu', on);
 }
 
 /* ---------- 每日日报 ---------- */
@@ -3931,14 +4043,7 @@ function filterReportItems(items, whiteKey, blackKey) {
 }
 function reportFriendSuffix(f, kind, y) {
   var cal = kind === 'lunar' ? '农历' : '新历';
-  var age = null;
-  if (settings.showFriendAge) {
-    var by = parseInt(f && f.y, 10);
-    if (isFinite(by) && by >= 1900 && by <= 2100) {
-      age = y - by + 1;
-      if (age < 1 || age > 150) age = null;
-    }
-  }
+  var age = friendAgeOf(f, y);
   return (age === null ? ' 的' : '的' + age + '岁') + cal + '生日';
 }
 function reportRealBirthdays(y, m, d) {
@@ -4052,6 +4157,15 @@ function renderDailyReport(y, m, d) {
     ? parts.join('')
     : dailyReportEmpty('今天的展示项都已在设置中关闭');
 
+  var hasFriendAge = false;
+  for (var bi = 0; bi < realBds.length; bi++) {
+    if (realBds[bi].tag === '亲友' && /\d+岁/.test(realBds[bi].note || '')) {
+      hasFriendAge = true;
+      break;
+    }
+  }
+  $('dailyReportAgeMode').hidden = !(settings.showFriendAge && settings.friendAgeMode === 'xu' && hasFriendAge);
+
   var filtered = !!(
     ((settings.showCelebrity || settings.showFriendBirth) &&
       (settings.reportBirthWhitelist || settings.reportBirthBlacklist)) ||
@@ -4081,6 +4195,11 @@ function maybeShowDailyReport(force) {
   if ($('dailyReportMask').classList.contains('open')) return;
   if (document.body.classList.contains('vt-theme-switch')) {
     setTimeout(function () { maybeShowDailyReport(force); }, 260);
+    return;
+  }
+  /* 节日特效优先：特效播放中，以及特效结束后的 3 秒内，都不弹出日报 */
+  if (holidayFxBlocksDailyReport()) {
+    setTimeout(function () { maybeShowDailyReport(force); }, 700);
     return;
   }
   var now = TimeSrc.nowDate();
@@ -5020,6 +5139,7 @@ function syncSettingsUI() {
   $('setFriendBdList').checked = settings.showFriendBdList;
   $('setFriendLunar').checked = settings.showFriendLunar;
   $('setFriendAge').checked = settings.showFriendAge;
+  $('setFriendAgeMode').value = settings.friendAgeMode === 'xu' ? 'xu' : 'zhu';
   $('setBirthLayout').value = settings.birthLayout || 'auto';
   $('setChong').checked = settings.showChong;
   $('setHistory').checked = settings.showHistory;
@@ -5045,6 +5165,9 @@ function syncSettingsUI() {
   $('setDateSwitchFx').checked = settings.dateSwitchFx;
   $('setShortcuts').checked = settings.shortcutsOn !== false;
   $('setDailyReport').checked = settings.dailyReport !== false;
+  $('setHolidayFx').checked = settings.holidayFx !== false;
+  $('setHolidayFxSound').checked = settings.holidayFxSound !== false;
+  $('setHolidayFxSound').disabled = settings.holidayFx === false;
   $('setReportBirthWhite').value = settings.reportBirthWhitelist || '';
   $('setReportBirthBlack').value = settings.reportBirthBlacklist || '';
   $('setReportCharWhite').value = settings.reportCharWhitelist || '';
@@ -5094,7 +5217,8 @@ var SET_KEY = {
   setShen: 'showShen', setDetailLuckHour: 'showDetailLuckHour', setPengZu: 'showPengZu', setTaoLi: 'showTaoLi', setFoLi: 'showFoLi',
   setDetailSun: 'showDetailSun', setDetailMoonRise: 'showDetailMoonRise', setTide: 'showTide', setTideBig: 'showTideBig',
   setColorLeftCard: 'colorLeftCard', setColorRightCell: 'colorRightCell', setColorTheme: 'colorTheme',
-  setDateSwitchFx: 'dateSwitchFx', setShortcuts: 'shortcutsOn', setDailyReport: 'dailyReport'
+  setDateSwitchFx: 'dateSwitchFx', setShortcuts: 'shortcutsOn', setDailyReport: 'dailyReport',
+  setHolidayFx: 'holidayFx', setHolidayFxSound: 'holidayFxSound'
 };
 for (var sk in SET_KEY) {
   (function (id, key) {
@@ -5110,6 +5234,15 @@ for (var sk in SET_KEY) {
       if (key === 'showFriendBirth') updateFriendSubs();
       if (key === 'showEvents' && !settings.showEvents) clearEventReminders();
       if (key === 'dailyReport' && !settings.dailyReport) closeDailyReport();
+      if (key === 'holidayFx') {
+        $('setHolidayFxSound').disabled = !settings.holidayFx;
+        if (!settings.holidayFx) stopHolidayFx(false);
+        else holidayFxAudioUnlock();
+      }
+      if (key === 'holidayFxSound') {
+        holidayFxAudioApplyVolume();
+        if (settings.holidayFxSound) holidayFxAudioUnlock();
+      }
       if (key === 'colorTheme') {
         var newThemeKey = globalThemeKey();
         if (oldThemeKey !== newThemeKey) {
@@ -5153,6 +5286,14 @@ $('setBirthLayout').addEventListener('change', function () {
   settings.birthLayout = this.value;
   saveSettings();
   extApplyBirthLayout();
+});
+$('setFriendAgeMode').addEventListener('change', function () {
+  settings.friendAgeMode = this.value === 'xu' ? 'xu' : 'zhu';
+  saveSettings();
+  renderAll();
+  if (dailyReportDate && $('dailyReportMask').classList.contains('open')) {
+    renderDailyReport(dailyReportDate.y, dailyReportDate.m, dailyReportDate.d);
+  }
 });
 $('setNormalTheme').addEventListener('change', function (e) {
   if (settings.customBgOn && settings.customBgDynamic && settings.customBgImage) {
@@ -6986,6 +7127,680 @@ function renderAll() {
   }, 30);
 }
 
+/* ============================================================
+ * 节日特效（Special Effects）
+ * 元旦：跨年前约 10 秒压暗为跨年夜色，烟花自屏幕下方升空，
+ *       0 点整在主爆点炸开，随后 3–7 朵小烟花相继绽放，再平滑回到当日主题。
+ * 春节：当天首次打开 / 跨日时播放红金烟花。
+ * 每天首次自动播放；隐藏快捷键 Ctrl+Alt+C 可手动预览。
+ * ============================================================ */
+var HOLIDAY_FX_STORAGE_KEY = 'wnlHolidayFxShown_v1';
+var HOLIDAY_FX_CONFIG = {
+  newyear: {
+    label: '元旦 · 跨年烟花',
+    dimKind: 'newyear',
+    dimOpacity: 0.96,
+    colors: ['#FFD700', '#FFF3C4', '#8FE8FF', '#FF9E6A', '#FFFFFF', '#D8B4FF', '#7CFFCB', '#FFB3E6'],
+    mainTargetY: 0.30
+  },
+  spring: {
+    label: '春节 · 烟花',
+    dimKind: 'spring',
+    dimOpacity: 0.88,
+    colors: ['#FFD700', '#FF6B5A', '#FFB86B', '#FF3D3D', '#FFF1C4', '#FFE08A', '#FF9A8A', '#FFF9E6'],
+    mainTargetY: 0.32
+  }
+};
+var holidayFxShown = {};
+try {
+  holidayFxShown = JSON.parse(localStorage.getItem(HOLIDAY_FX_STORAGE_KEY) || '{}') || {};
+} catch (e) { holidayFxShown = {}; }
+var holidayFxSession = {};
+var holidayFxActive = false;
+var holidayFxLastEnd = 0;
+var holidayFxState = null;
+var holidayFxFadeTimer = 0;
+var holidayFxSeq = 0;
+
+function holidayFxNow() { return TimeSrc.now(); }
+function holidayFxRand(a, b) { return a + Math.random() * (b - a); }
+function holidayFxClamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+function holidayFxHexRgb(hex) {
+  var h = String(hex || '').replace('#', '');
+  if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+  var n = parseInt(h, 16);
+  if (!isFinite(n)) return { r: 255, g: 215, b: 0 };
+  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+}
+function holidayFxHasShown(key) {
+  return !!(key && (holidayFxSession[key] || holidayFxShown[key]));
+}
+function holidayFxRemember(key, persist) {
+  if (!key) return;
+  holidayFxSession[key] = 1;
+  if (!persist) return;
+  holidayFxShown[key] = 1;
+  try { localStorage.setItem(HOLIDAY_FX_STORAGE_KEY, JSON.stringify(holidayFxShown)); } catch (e) { /* ignore */ }
+}
+function holidayFxDayKind(y, m, d) {
+  var list = festivalsOf(y, m, d), i;
+  for (i = 0; i < list.length; i++) if (list[i].name === '春节') return 'spring';
+  for (i = 0; i < list.length; i++) if (list[i].name === '元旦') return 'newyear';
+  return '';
+}
+function holidayFxCountdownInfo(nowMs) {
+  var d = new Date(nowMs);
+  if (d.getHours() !== 23 || d.getMinutes() !== 59 || d.getSeconds() < 50) return null;
+  var tomorrow = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 0, 0, 0, 0);
+  var kind = holidayFxDayKind(tomorrow.getFullYear(), tomorrow.getMonth() + 1, tomorrow.getDate());
+  if (!kind) return null;
+  var explodeAt = tomorrow.getTime();
+  var startAt = explodeAt - 10000;
+  if (nowMs < startAt || nowMs >= explodeAt) return null;
+  var key = dateKey(tomorrow.getFullYear(), tomorrow.getMonth() + 1, tomorrow.getDate());
+  if (holidayFxHasShown(key)) return null;
+  return { kind: kind, explodeAt: explodeAt, startAt: startAt, dayKey: key };
+}
+function holidayFxBlocksDailyReport() {
+  return holidayFxActive || (holidayFxLastEnd > 0 && (holidayFxNow() - holidayFxLastEnd) < 3000);
+}
+
+/* ============================================================
+ * 节日特效音效（真实录音）
+ * 音源：files/audio/fireworks/（真实烟花录音，已裁剪并做响度平衡）。
+ * 升空 3 种、主爆炸 4 种、小烟花 3 种；每次随机变体。
+ * 爆炸录音保留原始音色，只用限幅器做电平整理，不做变调。
+ * ============================================================ */
+var HOLIDAY_FX_AUDIO_BASE = 'files/audio/fireworks/';
+var HOLIDAY_FX_AUDIO_VERSION = '20260102-1';
+var HOLIDAY_FX_AUDIO_FILES = {
+  launch: ['launch-mortar-1.mp3', 'launch-whistle-1.mp3', 'launch-whistle-2.mp3'],
+  boom: ['boom-deep.mp3', 'boom-mid.mp3', 'boom-fizz.mp3', 'boom-distant.mp3'],
+  boomSmall: ['boom-small-1.mp3', 'boom-small-2.mp3', 'boom-small-3.mp3']
+};
+/* 爆炸文件已做响度平衡，页面内只留少量音量余量，避免额外放大削波 */
+var HOLIDAY_FX_AUDIO_GAIN = {};
+var holidayFxAudioUnlockHandler = null;
+var holidayFxAudioPreloaded = {};
+var holidayFxAudioVoices = [];
+var holidayFxAudioLastPick = {};
+
+function holidayFxAudioOn() {
+  return settings.holidayFx !== false && settings.holidayFxSound !== false;
+}
+function holidayFxAudioUrl(file) {
+  return HOLIDAY_FX_AUDIO_BASE + file + '?v=' + HOLIDAY_FX_AUDIO_VERSION;
+}
+function holidayFxAudioPreload() {
+  if (typeof window.Audio !== 'function') return;
+  var groups = [HOLIDAY_FX_AUDIO_FILES.launch, HOLIDAY_FX_AUDIO_FILES.boom, HOLIDAY_FX_AUDIO_FILES.boomSmall];
+  for (var g = 0; g < groups.length; g++) {
+    for (var i = 0; i < groups[g].length; i++) {
+      var file = groups[g][i];
+      if (holidayFxAudioPreloaded[file]) continue;
+      try {
+        var a = new Audio();
+        a.preload = 'auto';
+        a.src = holidayFxAudioUrl(file);
+        a.load();
+        holidayFxAudioPreloaded[file] = a;
+      } catch (e) { /* ignore */ }
+    }
+  }
+}
+function holidayFxAudioPick(list, key) {
+  if (!list || !list.length) return null;
+  if (list.length === 1) return list[0];
+  var idx = Math.floor(Math.random() * list.length);
+  if (list[idx] === holidayFxAudioLastPick[key]) {
+    idx = (idx + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length;
+  }
+  holidayFxAudioLastPick[key] = list[idx];
+  return list[idx];
+}
+function holidayFxAudioCleanup(a) {
+  var i = holidayFxAudioVoices.indexOf(a);
+  if (i >= 0) holidayFxAudioVoices.splice(i, 1);
+  try { a.pause(); } catch (e) { /* ignore */ }
+}
+function holidayFxAudioStop() {
+  var list = holidayFxAudioVoices.slice();
+  holidayFxAudioVoices.length = 0;
+  for (var i = 0; i < list.length; i++) {
+    try {
+      list[i].pause();
+      list[i].currentTime = 0;
+    } catch (e) { /* ignore */ }
+  }
+}
+function holidayFxAudioPlay(file, volume, rate) {
+  if (!holidayFxAudioOn() || !file || typeof window.Audio !== 'function') return;
+  var a;
+  try { a = new Audio(holidayFxAudioUrl(file)); } catch (e) { return; }
+  a.preload = 'auto';
+  a.volume = holidayFxClamp((volume == null ? 0.6 : volume) * (HOLIDAY_FX_AUDIO_GAIN[file] || 1), 0, 1);
+  try {
+    a.playbackRate = holidayFxClamp(rate == null ? 1 : rate, 0.85, 1.15);
+    a.preservesPitch = false;
+    a.mozPreservesPitch = false;
+    a.webkitPreservesPitch = false;
+  } catch (e2) { /* ignore */ }
+  holidayFxAudioVoices.push(a);
+  var done = function () { holidayFxAudioCleanup(a); };
+  a.addEventListener('ended', done, { once: true });
+  a.addEventListener('error', done, { once: true });
+  var p = a.play();
+  if (p && p.catch) p.catch(done);
+}
+function holidayFxAudioDisarmUnlock() {
+  if (!holidayFxAudioUnlockHandler) return;
+  document.removeEventListener('pointerdown', holidayFxAudioUnlockHandler, true);
+  document.removeEventListener('touchstart', holidayFxAudioUnlockHandler, true);
+  document.removeEventListener('keydown', holidayFxAudioUnlockHandler, true);
+  holidayFxAudioUnlockHandler = null;
+}
+function holidayFxAudioUnlock() {
+  holidayFxAudioPreload();
+  holidayFxAudioDisarmUnlock();
+}
+function holidayFxAudioArmUnlock() {
+  holidayFxAudioPreload();
+  if (holidayFxAudioUnlockHandler) return;
+  holidayFxAudioUnlockHandler = function () { holidayFxAudioUnlock(); };
+  document.addEventListener('pointerdown', holidayFxAudioUnlockHandler, true);
+  document.addEventListener('touchstart', holidayFxAudioUnlockHandler, true);
+  document.addEventListener('keydown', holidayFxAudioUnlockHandler, true);
+}
+function holidayFxAudioApplyVolume() {
+  if (!holidayFxAudioOn()) holidayFxAudioStop();
+}
+function holidayFxAudioPlayLaunch(state, xRatio) {
+  var file = holidayFxAudioPick(HOLIDAY_FX_AUDIO_FILES.launch, 'launch');
+  holidayFxAudioPlay(file, holidayFxRand(0.72, 0.84), 1);
+}
+function holidayFxAudioPlayExplosion(state, xRatio, main, scale) {
+  var s = scale == null ? 1 : scale;
+  if (main) {
+    holidayFxAudioPlay(
+      holidayFxAudioPick(HOLIDAY_FX_AUDIO_FILES.boom, 'boom'),
+      holidayFxRand(0.92, 1.0) * s,
+      1
+    );
+  } else {
+    holidayFxAudioPlay(
+      holidayFxAudioPick(HOLIDAY_FX_AUDIO_FILES.boomSmall, 'boomSmall'),
+      holidayFxRand(0.30, 0.44) * s,
+      1
+    );
+  }
+}
+
+/* 当天第一次打开：如果今天是元旦 / 春节，且今天还没播放过，就自动播放 */
+function holidayFxMaybeAutoOnOpen() {
+  if (settings.holidayFx === false || holidayFxActive || document.hidden) return false;
+  var d = TimeSrc.nowDate();
+  var y = d.getFullYear(), m = d.getMonth() + 1, day = d.getDate();
+  var kind = holidayFxDayKind(y, m, day);
+  if (!kind) return false;
+  var key = dateKey(y, m, day);
+  if (holidayFxHasShown(key)) return false;
+  return holidayFxStart(kind, { mode: 'open', dayKey: key });
+}
+
+/* 每 400ms 检查跨年倒计时与跨日进入元旦 / 春节 */
+function holidayFxTick() {
+  if (settings.holidayFx === false || holidayFxActive || document.hidden) return;
+  var now = holidayFxNow();
+  var cd = holidayFxCountdownInfo(now);
+  if (cd) {
+    holidayFxStart(cd.kind, {
+      mode: 'countdown', explodeAt: cd.explodeAt, startAt: cd.startAt, dayKey: cd.dayKey
+    });
+    return;
+  }
+  var d = new Date(now);
+  var y = d.getFullYear(), m = d.getMonth() + 1, day = d.getDate();
+  var kind = holidayFxDayKind(y, m, day);
+  if (!kind) return;
+  var key = dateKey(y, m, day);
+  if (holidayFxHasShown(key)) return;
+  /* 只在刚跨入新一天的几秒内自动接住“跨日”；其他时间由首次打开负责 */
+  if (d.getHours() === 0 && d.getMinutes() === 0 && d.getSeconds() < 6) {
+    holidayFxStart(kind, { mode: 'rollover', dayKey: key });
+  }
+}
+
+function holidayFxResizeCanvas(state) {
+  var canvas = state.canvas, ctx = state.ctx;
+  var w = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 1);
+  var h = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 1);
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  canvas.style.width = w + 'px';
+  canvas.style.height = h + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  state.w = w;
+  state.h = h;
+}
+function holidayFxAddParticle(state, x, y, vx, vy, life, color, size, gravity, twinkle) {
+  state.particles.push({
+    x: x, y: y, px: x, py: y, vx: vx, vy: vy,
+    life: life, maxLife: life, color: color, size: size,
+    gravity: gravity == null ? 70 : gravity,
+    twinkle: twinkle == null ? Math.random() < 0.35 : !!twinkle
+  });
+}
+function holidayFxExplode(state, x, y, main, scale) {
+  var cfg = state.cfg;
+  scale = scale == null ? 1 : scale;
+  var count = Math.round((main ? 280 : 104) * scale);
+  var speedMax = (main ? 370 : 175) * scale;
+  var speedMin = (main ? 40 : 30) * scale;
+  var lifeMin = main ? 1.35 : 0.95;
+  var lifeMax = main ? 2.45 : 1.65;
+  for (var i = 0; i < count; i++) {
+    var ang = Math.random() * Math.PI * 2;
+    var sp = holidayFxRand(speedMin, speedMax);
+    var jitter = holidayFxRand(-0.1, 0.1);
+    var color = cfg.colors[(Math.random() * cfg.colors.length) | 0];
+    holidayFxAddParticle(
+      state,
+      x + holidayFxRand(-3, 3), y + holidayFxRand(-3, 3),
+      Math.cos(ang + jitter) * sp, Math.sin(ang + jitter) * sp,
+      holidayFxRand(lifeMin, lifeMax), color,
+      holidayFxRand(main ? 1.1 : 0.85, main ? 2.8 : 2.0),
+      main ? 60 : 82
+    );
+  }
+  /* 环形花瓣：主烟花专用的第二层轮廓，让爆炸不是一团模糊的光 */
+  if (main && scale > 0.9) {
+    var ringCount = 68;
+    for (var r = 0; r < ringCount; r++) {
+      var angR = (r / ringCount) * Math.PI * 2 + holidayFxRand(-0.05, 0.05);
+      var spR = holidayFxRand(188, 252);
+      holidayFxAddParticle(
+        state, x, y, Math.cos(angR) * spR, Math.sin(angR) * spR,
+        holidayFxRand(1.55, 2.2), r % 3 === 0 ? '#FFFFFF' : cfg.colors[0],
+        holidayFxRand(1.25, 2.1), 46
+      );
+    }
+  }
+  /* 长寿命碎金：散开后缓慢下落，形成“金色雨” */
+  var goldCount = Math.round((main ? 76 : 24) * scale);
+  for (var g = 0; g < goldCount; g++) {
+    var ga = Math.random() * Math.PI * 2;
+    var gs = holidayFxRand(12, main ? 118 : 68) * scale;
+    holidayFxAddParticle(
+      state, x, y, Math.cos(ga) * gs, Math.sin(ga) * gs,
+      holidayFxRand(main ? 2.2 : 1.4, main ? 3.3 : 2.2),
+      g % 4 === 0 ? '#FFFFFF' : cfg.colors[(g + 1) % cfg.colors.length],
+      holidayFxRand(0.6, 1.35), 24, true
+    );
+  }
+  /* 白色长寿命火星，拉开层次 */
+  var sparkCount = Math.round((main ? 34 : 14) * scale);
+  for (var j = 0; j < sparkCount; j++) {
+    var a2 = Math.random() * Math.PI * 2;
+    var s2 = holidayFxRand(main ? 20 : 12, main ? 132 : 78) * scale;
+    holidayFxAddParticle(state, x, y, Math.cos(a2) * s2, Math.sin(a2) * s2,
+      holidayFxRand(1.6, 2.7), '#FFFFFF', holidayFxRand(0.8, 1.5), 38, true);
+  }
+  if (main) {
+    state.waves.push({
+      x: x, y: y, life: 0.66, maxLife: 0.66,
+      r0: 26, r1: Math.max(190, Math.min(state.w, state.h) * 0.36),
+      color: '#FFE9A8'
+    });
+  }
+  state.flashes.push({
+    x: x, y: y, life: main ? 0.7 : 0.44, maxLife: main ? 0.7 : 0.44,
+    radius: main ? 210 : 96, color: main ? '#FFE9A8' : cfg.colors[0]
+  });
+}
+function cfgColor(state, index) {
+  var colors = state.cfg.colors;
+  return colors[index % colors.length];
+}
+function holidayFxDrawFrame(state, now, dt) {
+  var ctx = state.ctx, w = state.w, h = state.h;
+  ctx.clearRect(0, 0, w, h);
+  ctx.globalCompositeOperation = 'lighter';
+
+  /* 主烟花：升空 */
+  var targetX = state.target.nx * w, targetY = state.target.ny * h;
+  if (!state.rocket && !state.exploded && now >= state.rocketSpawnAt && now < state.explodeAt) {
+    state.rocket = {
+      x0: state.target.nx * w + holidayFxRand(-24, 24), y0: h + 26,
+      x: 0, y: 0, px: 0, py: 0
+    };
+    state.rocket.px = state.rocket.x0;
+    state.rocket.py = state.rocket.y0;
+    if (!state.launchSoundPlayed) {
+      state.launchSoundPlayed = true;
+      holidayFxAudioPlayLaunch(state, holidayFxClamp(state.rocket.x0 / w, 0, 1));
+    }
+  }
+  if (state.rocket && !state.exploded) {
+    var total = Math.max(1, state.explodeAt - state.rocketSpawnAt);
+    var t = holidayFxClamp((now - state.rocketSpawnAt) / total, 0, 1);
+    var ease = 1 - Math.pow(1 - t, 3);
+    var rx = state.rocket.x0 + (targetX - state.rocket.x0) * ease;
+    var ry = state.rocket.y0 + (targetY - state.rocket.y0) * ease;
+    state.rocket.px = state.rocket.x || rx;
+    state.rocket.py = state.rocket.y || ry;
+    state.rocket.x = rx;
+    state.rocket.y = ry;
+    for (var k = 0; k < 3; k++) {
+      holidayFxAddParticle(
+        state, rx + holidayFxRand(-5, 5), ry + holidayFxRand(4, 16),
+        holidayFxRand(-18, 18), holidayFxRand(8, 42),
+        holidayFxRand(0.3, 0.6), k === 0 ? '#FFFFFF' : cfgColor(state, k),
+        holidayFxRand(0.7, 1.8), 10
+      );
+    }
+  }
+  if (!state.exploded && now >= state.explodeAt) {
+    if (!state.rocket) state.rocket = { x: targetX, y: targetY, px: targetX, py: targetY };
+    holidayFxExplode(state, targetX, targetY, true);
+    holidayFxAudioPlayExplosion(state, holidayFxClamp(targetX / w, 0, 1), true, 1);
+    state.exploded = true;
+    state.rocket = null;
+  }
+  /* 主爆炸后约 0.4 秒再补一层较慢的二次绽放，形成双层花心 */
+  if (state.exploded && !state.secondBurstDone && now >= state.secondBurstAt) {
+    holidayFxExplode(state, targetX, targetY, false, 0.68);
+    holidayFxAudioPlayExplosion(state, holidayFxClamp(targetX / w, 0, 1), false, 0.68);
+    state.secondBurstDone = true;
+  }
+
+  /* 小烟花相继绽放 */
+  while (state.smallIndex < state.smallSchedule.length &&
+         now >= state.explodeAt + state.smallSchedule[state.smallIndex].delay * 1000) {
+    var s = state.smallSchedule[state.smallIndex];
+    holidayFxExplode(state, s.x * w, s.y * h, false);
+    holidayFxAudioPlayExplosion(state, s.x, false, 0.52);
+    state.smallIndex++;
+  }
+
+  /* 粒子物理 */
+  var particles = state.particles;
+  for (var i = particles.length - 1; i >= 0; i--) {
+    var p = particles[i];
+    p.px = p.x; p.py = p.y;
+    var drag = 1 - 1.35 * dt;
+    if (drag < 0) drag = 0;
+    p.vx *= drag;
+    p.vy = p.vy * drag + p.gravity * dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.life -= dt;
+    if (p.life <= 0 || p.y > h + 80) particles.splice(i, 1);
+  }
+
+  /* 闪光 */
+  for (var f = state.flashes.length - 1; f >= 0; f--) {
+    var fl = state.flashes[f];
+    fl.life -= dt;
+    if (fl.life <= 0) { state.flashes.splice(f, 1); continue; }
+    var fa = holidayFxClamp(fl.life / fl.maxLife, 0, 1);
+    var grd = ctx.createRadialGradient(fl.x, fl.y, 0, fl.x, fl.y, fl.radius * (1.2 - fa * 0.2));
+    var rgb = holidayFxHexRgb(fl.color);
+    grd.addColorStop(0, 'rgba(' + rgb.r + ',' + rgb.g + ',' + rgb.b + ',' + (0.64 * fa) + ')');
+    grd.addColorStop(0.45, 'rgba(' + rgb.r + ',' + rgb.g + ',' + rgb.b + ',' + (0.2 * fa) + ')');
+    grd.addColorStop(1, 'rgba(' + rgb.r + ',' + rgb.g + ',' + rgb.b + ',0)');
+    ctx.fillStyle = grd;
+    ctx.beginPath();
+    ctx.arc(fl.x, fl.y, fl.radius * (1.2 - fa * 0.2), 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  /* 冲击波：向外扩散的细亮圆环 */
+  for (var wv = state.waves.length - 1; wv >= 0; wv--) {
+    var wave = state.waves[wv];
+    wave.life -= dt;
+    if (wave.life <= 0) { state.waves.splice(wv, 1); continue; }
+    var wt = 1 - wave.life / wave.maxLife;
+    var wr = wave.r0 + (wave.r1 - wave.r0) * (1 - Math.pow(1 - wt, 3));
+    ctx.globalAlpha = Math.pow(1 - wt, 1.5) * 0.75;
+    ctx.strokeStyle = wave.color;
+    ctx.lineWidth = 0.6 + 2.8 * (1 - wt);
+    ctx.beginPath();
+    ctx.arc(wave.x, wave.y, wr, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  /* 粒子轨迹 */
+  for (var q = 0; q < particles.length; q++) {
+    var pp = particles[q];
+    var alpha = holidayFxClamp(pp.life / pp.maxLife, 0, 1);
+    if (pp.twinkle) alpha *= 0.62 + 0.38 * Math.abs(Math.sin((now / 90) + q));
+    ctx.lineCap = 'round';
+    /* 较粗的柔光层，让亮色粒子在暗幕上更通透 */
+    if (pp.size > 1.12) {
+      ctx.globalAlpha = alpha * 0.2;
+      ctx.strokeStyle = pp.color;
+      ctx.lineWidth = pp.size * 2.8;
+      ctx.beginPath();
+      ctx.moveTo(pp.px, pp.py);
+      ctx.lineTo(pp.x, pp.y);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = pp.color;
+    ctx.lineWidth = pp.size;
+    ctx.beginPath();
+    ctx.moveTo(pp.px, pp.py);
+    ctx.lineTo(pp.x, pp.y);
+    ctx.stroke();
+    if (pp.size > 1.1) {
+      ctx.fillStyle = pp.color;
+      ctx.beginPath();
+      ctx.arc(pp.x, pp.y, pp.size * 0.52, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  /* 火箭本体 */
+  if (state.rocket && !state.exploded) {
+    var r = state.rocket;
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = 'rgba(255, 246, 214, 0.96)';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(r.px, r.py);
+    ctx.lineTo(r.x, r.y);
+    ctx.stroke();
+    ctx.fillStyle = '#FFF8DC';
+    ctx.beginPath();
+    ctx.arc(r.x, r.y, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+}
+function holidayFxFrame() {
+  var state = holidayFxState;
+  if (!state) return;
+  var now = holidayFxNow();
+  var dt = Math.min(0.06, Math.max(0.001, (now - state.lastFrame) / 1000));
+  state.lastFrame = now;
+  holidayFxDrawFrame(state, now, dt);
+  if (now >= state.endAt) {
+    stopHolidayFx(true);
+    return;
+  }
+  state.raf = requestAnimationFrame(holidayFxFrame);
+}
+
+function holidayFxStart(kind, opts) {
+  opts = opts || {};
+  var cfg = HOLIDAY_FX_CONFIG[kind];
+  if (!cfg) return false;
+  if (holidayFxActive) holidayFxCancel();
+  closeDailyReport();
+
+  var layer = $('holidayFxLayer'), dim = $('holidayFxDim'), canvas = $('holidayFxCanvas');
+  if (!layer || !dim || !canvas) return false;
+  var now = holidayFxNow();
+  var explodeAt = opts.explodeAt;
+  if (!explodeAt || !isFinite(explodeAt)) explodeAt = now + (opts.mode === 'open' ? 3000 : 3200);
+  if (explodeAt <= now) explodeAt = now + 2800;
+  var endAt = explodeAt + 6000;
+  var target = {
+    nx: holidayFxRand(0.46, 0.54),
+    ny: cfg.mainTargetY + holidayFxRand(-0.025, 0.025)
+  };
+  var count = 3 + ((Math.random() * 5) | 0); /* 3–7 朵小烟花 */
+  var small = [];
+  for (var i = 0; i < count; i++) {
+    small.push({
+      delay: holidayFxRand(0.45, 4.2),
+      x: holidayFxRand(0.12, 0.88),
+      y: holidayFxRand(0.16, 0.66)
+    });
+  }
+  small.sort(function (a, b) { return a.delay - b.delay; });
+
+  layer.hidden = false;
+  dim.setAttribute('data-kind', cfg.dimKind);
+  dim.style.opacity = '0';
+  void layer.offsetWidth;
+  var state = {
+    cfg: cfg,
+    kind: kind,
+    dayKey: opts.dayKey || '',
+    startAt: now,
+    explodeAt: explodeAt,
+    endAt: endAt,
+    rocketSpawnAt: explodeAt - 2300,
+    target: target,
+    smallSchedule: small,
+    smallIndex: 0,
+    secondBurstAt: explodeAt + 380,
+    secondBurstDone: false,
+    particles: [],
+    flashes: [],
+    waves: [],
+    launchSoundPlayed: false,
+    rocket: null,
+    exploded: false,
+    lastFrame: now,
+    canvas: canvas,
+    ctx: canvas.getContext('2d'),
+    dim: dim,
+    w: 1,
+    h: 1,
+    raf: 0
+  };
+  if (!state.ctx) { layer.hidden = true; return false; }
+  holidayFxResizeCanvas(state);
+  holidayFxState = state;
+  holidayFxActive = true;
+  holidayFxLastEnd = 0;
+  if (opts.dayKey) holidayFxRemember(opts.dayKey, false);
+  document.body.classList.add('holiday-fx-running');
+  requestAnimationFrame(function () {
+    if (holidayFxState === state) dim.style.opacity = String(cfg.dimOpacity);
+  });
+  state.raf = requestAnimationFrame(holidayFxFrame);
+  return true;
+}
+
+/* 立即终止（用于切换 / 重播，不保留淡出） */
+function holidayFxCancel() {
+  holidayFxSeq++;
+  if (holidayFxFadeTimer) { clearTimeout(holidayFxFadeTimer); holidayFxFadeTimer = 0; }
+  if (holidayFxState && holidayFxState.raf) cancelAnimationFrame(holidayFxState.raf);
+  if (holidayFxState) holidayFxAudioStop(holidayFxState);
+  holidayFxState = null;
+  holidayFxActive = false;
+  holidayFxLastEnd = 0;
+  var layer = $('holidayFxLayer'), dim = $('holidayFxDim'), canvas = $('holidayFxCanvas');
+  if (layer) layer.hidden = true;
+  if (dim) dim.style.opacity = '0';
+  if (canvas) {
+    var ctx = canvas.getContext('2d');
+    if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+  document.body.classList.remove('holiday-fx-running');
+}
+
+/* 播放结束：先淡出夜色，再在淡出完成后记录“特效结束”时间 */
+function stopHolidayFx(completed) {
+  var state = holidayFxState;
+  if (!state) return;
+  if (state.raf) cancelAnimationFrame(state.raf);
+  holidayFxAudioStop(state);
+  holidayFxState = null;
+  state.dim.style.opacity = '0';
+  var seq = ++holidayFxSeq;
+  var dayKey = state.dayKey;
+  holidayFxFadeTimer = setTimeout(function () {
+    if (seq !== holidayFxSeq) return;
+    var layer = $('holidayFxLayer');
+    if (layer) layer.hidden = true;
+    var canvas = $('holidayFxCanvas');
+    if (canvas) {
+      var ctx = canvas.getContext('2d');
+      if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+    document.body.classList.remove('holiday-fx-running');
+    holidayFxActive = false;
+    holidayFxLastEnd = holidayFxNow();
+    if (completed && dayKey) holidayFxRemember(dayKey, true);
+    holidayFxFadeTimer = 0;
+  }, 1700);
+}
+
+/* ---------- 隐藏快捷键 Ctrl+Alt+C 的预览弹窗 ---------- */
+function openHolidayFxDialog() {
+  if (holidayFxActive) holidayFxCancel();
+  closeSettings();
+  closeSearch();
+  if ($('dataEditMask') && $('dataEditMask').classList.contains('open')) extClose();
+  if ($('dailyReportMask') && $('dailyReportMask').classList.contains('open')) closeDailyReport();
+  var mask = $('holidayFxDialogMask');
+  if (mask) mask.classList.add('open');
+  setTimeout(function () {
+    var sel = $('holidayFxSelect');
+    if (sel) sel.focus();
+  }, 40);
+}
+function closeHolidayFxDialog() {
+  var mask = $('holidayFxDialogMask');
+  if (mask) mask.classList.remove('open');
+}
+function toggleHolidayFxDialog() {
+  var mask = $('holidayFxDialogMask');
+  if (mask && mask.classList.contains('open')) { closeHolidayFxDialog(); return; }
+  openHolidayFxDialog();
+}
+if ($('holidayFxDialogMask')) {
+  $('holidayFxDialogMask').addEventListener('click', function (e) {
+    if (e.target === this) closeHolidayFxDialog();
+  });
+}
+if ($('holidayFxDialogClose')) {
+  $('holidayFxDialogClose').addEventListener('click', closeHolidayFxDialog);
+}
+if ($('holidayFxPlay')) {
+  $('holidayFxPlay').addEventListener('click', function () {
+    var kind = $('holidayFxSelect').value;
+    closeHolidayFxDialog();
+    setTimeout(function () { holidayFxStart(kind, { mode: 'manual' }); }, 90);
+  });
+}
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && $('holidayFxDialogMask') &&
+      $('holidayFxDialogMask').classList.contains('open')) {
+    closeHolidayFxDialog();
+  }
+}, true);
+window.addEventListener('resize', function () {
+  if (holidayFxState) holidayFxResizeCanvas(holidayFxState);
+});
+
 TimeSrc.mode = settings.timeMode;
 extLoad();
 initSel();
@@ -7033,6 +7848,12 @@ TimeSrc.detect().then(function () {
 /* 网络校时较慢时也保证日报能出现；日报内部会自行去重当天记录 */
 setTimeout(function () { maybeShowDailyReport(false); }, 1800);
 startEventNotices();
+
+/* 节日特效：首次打开（稍等首屏绘制）与每 400ms 的跨年 / 跨日检查 */
+setTimeout(function () { holidayFxMaybeAutoOnOpen(); }, 420);
+holidayFxAudioArmUnlock();
+setInterval(holidayFxTick, 400);
+holidayFxTick();
 
 /* 右侧月历今日小格的中心点。
  * 小格在视口内时严格取小格中心；不在视口内时，不能退回视口中心——
@@ -7090,12 +7911,15 @@ function rolloverDay() {
     if (view.mode === 'month') syncTabs();
   }
   var newTheme = globalThemeKey();
-  if (wasSelToday && (oldTheme !== newTheme || settings.dateSwitchFx)) {
+  if (holidayFxActive) {
+    /* 节日特效播放期间由特效层承担转场，避免 View Transition 快照盖住烟花 */
+    renderAll();
+  } else if (wasSelToday && (oldTheme !== newTheme || settings.dateSwitchFx)) {
     playThemeSwitch(origin.x, origin.y, newTheme, renderAll);
   } else {
     renderAll();
   }
-  toast('已是新的一天：' + today.m + '月' + today.d + '日');
+  if (!holidayFxActive) toast('已是新的一天：' + today.m + '月' + today.d + '日');
   return true;
 }
 setInterval(rolloverDay, 30000);
@@ -7103,11 +7927,15 @@ document.addEventListener('visibilitychange', function () {
   if (!document.hidden) {
     rolloverDay();
     checkEventNotices();
+    holidayFxTick();
+    holidayFxMaybeAutoOnOpen();
   }
 });
 window.addEventListener('focus', function () {
   rolloverDay();
   checkEventNotices();
+  holidayFxTick();
+  holidayFxMaybeAutoOnOpen();
 });
 
 /* 时柱 + 今日吉时自动刷新（随当前时辰/时刻更新） */

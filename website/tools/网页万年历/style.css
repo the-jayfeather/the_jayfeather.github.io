@@ -271,6 +271,25 @@ body.custom-bg-on .event-reminder {
 }
 
 #panelBirthday { position: relative; }
+#panelBirthday.age-mode-xu { padding-bottom: 30px; }
+
+.friend-age-mode-badge {
+  position: absolute;
+  right: 14px;
+  bottom: 8px;
+  z-index: 1;
+  padding: 2px 7px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1.2;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  color: var(--placeholder);
+  opacity: 0.72;
+  pointer-events: none;
+  user-select: none;
+}
 
 .birth-export-btn {
   flex-shrink: 0;
@@ -3537,6 +3556,27 @@ body.daily-report-open { overflow: hidden; }
   font-size: 12px;
   flex-shrink: 0;
 }
+.daily-report-foot-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.dr-age-mode-note {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--tianyi) 42%, transparent);
+  border-radius: 999px;
+  color: var(--tianyi);
+  font-size: 11px;
+  line-height: 1.2;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+}
+.dr-age-mode-note[hidden] { display: none; }
 .daily-report-ok {
   flex: none;
   padding: 8px 20px;
@@ -3560,4 +3600,82 @@ body.daily-report-open { overflow: hidden; }
   .dr-section.wide { grid-column: auto; }
   .daily-report-foot { padding: 11px 16px 13px; gap: 10px; }
 }
+
+/* ============================================================
+ * 节日特效（Special Effects）
+ * ============================================================ */
+.holiday-fx-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 2300;
+  pointer-events: auto;
+  cursor: default;
+  overflow: hidden;
+}
+.holiday-fx-layer[hidden] { display: none; }
+
+.holiday-fx-dim {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.65s ease;
+  will-change: opacity;
+}
+.holiday-fx-dim[data-kind="newyear"] {
+  background:
+    radial-gradient(ellipse at 50% 32%, rgba(20, 32, 58, 0.92) 0%, rgba(4, 8, 18, 0.98) 48%, #01030A 100%);
+}
+.holiday-fx-dim[data-kind="spring"] {
+  background:
+    radial-gradient(ellipse at 50% 34%, rgba(58, 10, 18, 0.9) 0%, rgba(22, 4, 8, 0.96) 52%, #100306 100%);
+}
+
+.holiday-fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* 特效播放时让页面本身稍微收暗，避免亮色卡片穿过暗幕 */
+body.holiday-fx-running .main,
+body.holiday-fx-running .navbar {
+  filter: brightness(0.86) saturate(0.9);
+  transition: filter 1.6s ease;
+}
+
+.holiday-fx-dialog {
+  width: 460px;
+}
+.holiday-fx-dialog-body {
+  padding: 2px 0 4px;
+}
+.holiday-fx-dialog-desc {
+  color: var(--cloud);
+  opacity: 0.68;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.holiday-fx-select {
+  width: 100%;
+  margin-top: 14px;
+  font-size: 14px;
+  padding: 11px 13px;
+}
+.holiday-fx-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+.holiday-fx-dialog-actions .tool-btn {
+  min-width: 88px;
+}
+
+@media (max-width: 560px) {
+  .holiday-fx-dialog { width: calc(100vw - 28px); }
+  .holiday-fx-dialog-actions .tool-btn { flex: 1; }
+}
+
 

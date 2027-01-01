@@ -1,0 +1,59 @@
+节日特效 · 烟花真实音效来源
+================================
+
+本目录音频均为真实烟花录音，不含振荡器、噪声等合成音。
+已做裁剪、淡出、响度平衡和 160 kbps MP3 转码，只保留节日特效所需的片段。
+爆炸类录音只做了限幅与电平整理，保留原始爆炸音色，不做变调。
+
+一、升空（3 种）
+----------------
+- launch-mortar-1.mp3
+  发射闷响：SoundDino — Launching fireworks into the sky
+  https://sounddino.com/mp3/86/launching-fireworks-into-the-sky.mp3
+  哨音：SoundDino — fireworks launch rocket whistling
+  https://sounddino.com/mp3/76/fireworks-launch-rocket-whistling.mp3
+- launch-whistle-1.mp3
+  SoundDino — fireworks launch rocket whistling（第 1 段）
+  https://sounddino.com/mp3/76/fireworks-launch-rocket-whistling.mp3
+- launch-whistle-2.mp3
+  SoundDino — fireworks launch rocket whistling（第 2 段）
+  https://sounddino.com/mp3/76/fireworks-launch-rocket-whistling.mp3
+
+SoundDino 页面标注：Royalty-Free / MP3 / No Signup / No Attribution。
+https://sounddino.com/en/effects/fireworks/
+（实际授权以站点当前许可说明为准。）
+
+二、主爆炸（4 种）
+------------------
+- boom-deep.mp3
+  Directory.Audio — A single explosion of fireworks（CC0）
+  https://directory.audio/sound-effects/foley/36547-a-single-explosion-of-fireworks
+- boom-mid.mp3
+  Directory.Audio — 3 firework explosions（CC BY 3.0，截取单个爆炸）
+  https://directory.audio/sound-effects/foley/24648-3-firework-explosions
+- boom-fizz.mp3
+  Directory.Audio — Big Firework explosion with fizz（CC BY 3.0）
+  https://directory.audio/sound-effects/foley/24664-big-firework-explosion-with-fizz
+- boom-distant.mp3
+  Directory.Audio — Single fireworks explosion（CC BY 3.0，截取单次爆炸）
+  https://directory.audio/sound-effects/foley/24659-single-fireworks-explosion
+
+三、小烟花（3 种）
+------------------
+- boom-small-1.mp3
+  Directory.Audio — 3 firework explosions（CC BY 3.0，第 1 个爆炸）
+  https://directory.audio/sound-effects/foley/24648-3-firework-explosions
+- boom-small-2.mp3
+  Directory.Audio — 3 firework explosions（CC BY 3.0，第 2 个爆炸）
+  https://directory.audio/sound-effects/foley/24648-3-firework-explosions
+- boom-small-3.mp3
+  Directory.Audio — Firework in Hasselt, Belgium（CC BY 3.0，截取单次爆炸）
+  https://directory.audio/sound-effects/foley/24671-firework-in-hasselt-belgium
+
+四、授权说明
+------------
+Directory.Audio 的 Firework Sounds 合集标注为 Creative Commons：
+https://directory.audio/collection/356-firework-sounds
+其中 CC BY 3.0 素材署名：Directory.Audio（页面显示上传者 freesman）
+许可文本：https://creativecommons.org/licenses/by/3.0/
+CC0 素材不要求署名，此处仍保留来源记录。
