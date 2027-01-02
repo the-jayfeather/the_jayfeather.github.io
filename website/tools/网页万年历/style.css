@@ -2582,8 +2582,40 @@ body.custom-bg-on .event-reminder {
 .de-btn.danger:hover { background: rgba(255,120,110,.15); }
 .de-btn.small { padding: 6px 12px; font-size: 12.5px; border-radius: 10px; }
 .de-list { display: flex; flex-direction: column; gap: 10px; }
-.de-item { display: flex; align-items: center; gap: 10px; background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; }
-.de-item .de-name { color: var(--cloud); font-size: 14.5px; font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.de-section + .de-section { margin-top: 22px; }
+.de-builtin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 560px; }
+.de-builtin-card {
+  min-width: 0;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 9px 11px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "head foot" "meta meta";
+  align-items: center;
+  gap: 2px 8px;
+}
+.de-builtin-card.off { opacity: .62; }
+.de-builtin-head { grid-area: head; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.de-builtin-name { color: var(--cloud); font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.de-builtin-card .de-tag { flex-shrink: 0; font-size: 9.5px; padding: 1px 5px; border-radius: 5px; }
+.de-builtin-meta { grid-area: meta; color: var(--placeholder); font-size: 11px; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.de-builtin-foot { grid-area: foot; display: flex; align-items: center; justify-content: flex-end; gap: 5px; }
+.de-builtin-state { color: var(--placeholder); font-size: 10.5px; white-space: nowrap; }
+.de-builtin-card .de-enable { gap: 0; }
+.de-builtin-card .de-enable .switch { transform: scale(.72); transform-origin: right center; }
+@media (max-width: 520px) {
+  .de-builtin-grid { grid-template-columns: 1fr; }
+}
+.de-item { display: flex; flex-direction: column; align-items: stretch; gap: 5px; background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; padding: 10px 13px; }
+.de-item-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.de-item-title { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; }
+.de-item-title .de-tag { flex-shrink: 0; }
+.de-item .de-name { color: var(--cloud); font-size: 14px; font-weight: 600; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.de-item-bottom { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.de-item-bottom .de-meta { flex: 1; min-width: 100px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.de-item-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .de-tag { font-size: 11px; color: var(--ink-deep); background: var(--tianyi); border-radius: 7px; padding: 2px 8px; white-space: nowrap; }
 .de-tag.lunar { background: #FFD98A; }
 .de-tag.festival { background: #FFB3A7; }
@@ -3679,3 +3711,6 @@ body.holiday-fx-running .navbar {
 }
 
 
+
+/* 首屏性能：历史与塔罗卡片通常在首屏之下，先跳过其布局与绘制，滚动到附近时再渲染。 */
+.history-panel, #panelTarot { content-visibility: auto; contain-intrinsic-size: auto 360px; }

@@ -737,7 +737,7 @@
     </div>
 
     <div class="modal-foot">
-      <span class="desc" style="font-size:12px;color:var(--placeholder);">宜忌按建除十二神简推，仅供民俗参考</span>
+      <span class="desc" style="font-size:12px;color:var(--placeholder);">宜忌取自开源通书表（lunar-javascript），建除十二神按交节换月计算，仅供民俗参考</span>
       <button class="reset-btn" id="resetBtn">恢复默认设置</button>
     </div>
   </div>
@@ -861,8 +861,8 @@
 <script src="files/friends_birthdays.js"></script>
 <script src="files/friends_birthdays_lunar.js"></script>
 <script src="files/celebrities.js"></script>
-<script src="files/history.js"></script>
 <script src="files/history_featured.js"></script>
+<script src="files/almanac.js"></script>
 <script src="files/yi_ji.js"></script>
 <script src="files/bagua.js"></script>
 <script src="files/tarot.js"></script>
@@ -875,8 +875,33 @@ var L = window.LunarLib, F = window.FESTIVALS, EV = window.EVENTS || [], B = win
     FB = window.FRIENDS_BIRTHDAYS,
     FBL = window.FRIENDS_BIRTHDAYS_LUNAR,
     CE = window.CELEBRITIES,
-    H = window.HISTORY, YJ = window.YIJI, BG = window.BAGUA, TT = window.TAROT,
+    H = window.HISTORY || {}, YJ = window.YIJI, BG = window.BAGUA, TT = window.TAROT,
     HF = window.HISTORY_FEATURED || {};
+
+/* 历史事件库约 4 MB，首屏先只载入每天一条的精选事件，
+ * 待页面绘制完成后再异步载入完整库，避免阻塞首屏与主题动画。 */
+var historyDataLoading = false;
+var historyDataLoaded = !!(window.HISTORY && Object.keys(window.HISTORY).length);
+function loadHistoryData(cb) {
+  if (historyDataLoaded) { if (cb) cb(); return; }
+  if (historyDataLoading) return;
+  historyDataLoading = true;
+  var s = document.createElement('script');
+  s.src = 'files/history.js';
+  s.async = true;
+  s.onload = function () {
+    H = window.HISTORY || {};
+    ensureFeaturedHistory();
+    historyDataLoaded = true;
+    historyDataLoading = false;
+    if (cb) cb();
+  };
+  s.onerror = function () {
+    historyDataLoading = false;
+    if (cb) cb();
+  };
+  (document.body || document.documentElement).appendChild(s);
+}
 
 function ensureFeaturedHistory() {
   Object.keys(HF).forEach(function (key) {
@@ -3211,6 +3236,7 @@ function renderSunMoonCard() {
 
 /* ---------- 潮汐 ---------- */
 var tideOnline = { key: '', status: 'idle', events: null, failedAt: 0 };
+var tideNetReady = false;
 function tideDayKey(y, m, d) { return y + '-' + pad2(m) + '-' + pad2(d); }
 function tideISOToHours(iso, y, m, d) {
   var dp = iso.slice(0, 10).split('-'), tp = iso.slice(11, 16).split(':');
@@ -3339,7 +3365,7 @@ function renderTideCard() {
   var isToday = (y === today.y && m === today.m && d === today.d);
   var online = (tideOnline.key === key && tideOnline.status === 'ok') ? tideOnline.events : null;
   var failedRecent = tideOnline.key === key && tideOnline.status === 'fail' && (Date.now() - tideOnline.failedAt < 600000);
-  if (!online && !failedRecent && tideOnlineEligible(y, m, d) &&
+  if (!online && !failedRecent && tideNetReady && tideOnlineEligible(y, m, d) &&
       !(tideOnline.key === key && tideOnline.status === 'loading')) {
     tideFetchOnline(port, y, m, d);
   }
@@ -3493,10 +3519,13 @@ function renderLunarDetail(info) {
 }
 
 function renderYiJi(info) {
-  var jcName = YJ.jianChu[info.jcIdx];
-  $('jianChuTag').textContent = '建除十二神 · ' + jcName + '日';
-  var yiTags = YJ.yi[info.jcIdx].map(function (x) { return '<span class="chip">' + x + '</span>'; }).join('');
-  var jiTags = YJ.ji[info.jcIdx].map(function (x) { return '<span class="chip ji">' + x + '</span>'; }).join('');
+  var yj = YJ.compute ? YJ.compute(info, sel.y, sel.m, sel.d) : { yi: YJ.fallbackYi[info.jcIdx], ji: YJ.fallbackJi[info.jcIdx], jcName: YJ.jianChu[info.jcIdx], note: '' };
+  var jcName = yj.jcName || YJ.jianChu[info.jcIdx];
+  $('jianChuTag').textContent = '建除十二神 · ' + jcName + '日' + (yj.note ? ' · ' + yj.note : '');
+  var yiTags = yj.yi.map(function (x) { return '<span class="chip">' + x + '</span>'; }).join('')
+    || '<span class="chip">诸事不宜</span>';
+  var jiTags = yj.ji.map(function (x) { return '<span class="chip ji">' + x + '</span>'; }).join('')
+    || '<span class="chip ji">无明显禁忌</span>';
   $('yiJiBox').innerHTML =
     '<div class="yi-row"><span class="yi-label yi">宜</span><div class="yi-tags">' + yiTags + '</div></div>' +
     '<div class="yi-row"><span class="yi-label ji">忌</span><div class="yi-tags">' + jiTags + '</div></div>';
@@ -5832,40 +5861,63 @@ function extClose() {
 }
 function extRender() {
   var body = $('dataEditBody');
-  if (extState.tables.length === 0) { body.innerHTML = extWelcomeHtml(); }
-  else if (extState.tables.length === 1) { extEditingId = extState.tables[0].id; body.innerHTML = extEditHtml(extState.tables[0]); }
-  else { body.innerHTML = extListHtml(); }
+  extEditingId = null;
+  body.innerHTML = extListHtml();
 }
-function extWelcomeHtml() {
-  return '<div class="de-welcome">' +
-    '<h3>数据编辑</h3>' +
-    '<p>管理外置生日表 / 节日表 / 事件表，数据保存在本设备浏览器中。<br>内置生日表、节日表与事件表不允许在界面中修改。</p>' +
-    '<div class="de-actions">' +
-    '<button class="de-btn" data-ext-act="import">导入表文件</button>' +
-    '<button class="de-btn primary" data-ext-act="new">新建表</button>' +
+function extBuiltinHtml() {
+  var celebOn = settings.showCelebrity !== false;
+  var birthOn = settings.showBirthday !== false;
+  var celebCount = (typeof CE !== 'undefined' && CE && CE.length) ? CE.length : 0;
+  var birthCount = (typeof B !== 'undefined' && B && B.length) ? B.length : 0;
+  return '<div class="de-section">' +
+    '<div class="de-toolbar"><span class="de-title">内置表</span><span class="de-meta">随页面内置，仅可启用或关闭</span></div>' +
+    '<div class="de-builtin-grid">' +
+      '<div class="de-builtin-card' + (celebOn ? '' : ' off') + '">' +
+        '<div class="de-builtin-head"><span class="de-builtin-name">名人生日表</span><span class="de-tag">内置</span></div>' +
+        '<div class="de-builtin-meta">' + celebCount + ' 位名人 · 公历生日</div>' +
+        '<div class="de-builtin-foot"><span class="de-builtin-state">' + (celebOn ? '显示中' : '已关闭') + '</span>' +
+          '<label class="de-enable" title="' + (celebOn ? '关闭名人生日显示' : '启用名人生日显示') + '"><span class="switch"><input type="checkbox" class="de-builtin-toggle" data-key="showCelebrity"' + (celebOn ? ' checked' : '') + ' aria-label="启用名人生日表"><span class="slider"></span></span></label></div>' +
+      '</div>' +
+      '<div class="de-builtin-card' + (birthOn ? '' : ' off') + '">' +
+        '<div class="de-builtin-head"><span class="de-builtin-name">二次元生日表</span><span class="de-tag">内置</span></div>' +
+        '<div class="de-builtin-meta">' + birthCount + ' 位角色 · 含农历生日</div>' +
+        '<div class="de-builtin-foot"><span class="de-builtin-state">' + (birthOn ? '显示中' : '已关闭') + '</span>' +
+          '<label class="de-enable" title="' + (birthOn ? '关闭二次元生日显示' : '启用二次元生日显示') + '"><span class="switch"><input type="checkbox" class="de-builtin-toggle" data-key="showBirthday"' + (birthOn ? ' checked' : '') + ' aria-label="启用二次元生日表"><span class="slider"></span></span></label></div>' +
+      '</div>' +
     '</div></div>';
 }
 function extListHtml() {
   var total = extState.tables.length, on = 0, i;
   for (i = 0; i < total; i++) if (extTableOn(extState.tables[i])) on++;
-  var h = '<div class="de-toolbar"><span class="de-title">' + (on === total ? ('外置表（' + total + '）') : ('外置表（共 ' + total + '，启用 ' + on + '）')) + '</span>' +
+  var h = extBuiltinHtml();
+  h += '<div class="de-section"><div class="de-toolbar"><span class="de-title">' + (on === total ? ('外置表（' + total + '）') : ('外置表（共 ' + total + '，启用 ' + on + '）')) + '</span>' +
     '<button class="de-btn small" data-ext-act="import">导入</button>' +
-    '<button class="de-btn small primary" data-ext-act="new">新建</button></div><div class="de-list">';
+    '<button class="de-btn small primary" data-ext-act="new">新建</button></div>';
+  if (!total) {
+    return h + '<div class="de-empty">还没有外置表。点击“导入”或“新建”添加生日表、节日表或事件表。</div></div>';
+  }
+  h += '<div class="de-list">';
   for (i = 0; i < extState.tables.length; i++) {
     var t = extState.tables[i], p = t.parsed;
     var n = p ? (p.count !== undefined ? p.count : (p.rows ? p.rows.length : 0)) : 0;
     var tm = t.updatedAt ? new Date(t.updatedAt).toLocaleString('zh-CN', { hour12: false }).slice(5, 17) : '';
-    h += '<div class="de-item' + (extTableOn(t) ? '' : ' off') + '"><span class="de-name" title="' + escapeHtml(t.name) + '">' + escapeHtml(t.name) + '</span>' +
-      '<span class="de-tag' + extTypeTagClass(t.type) + '">' + EXT_TYPE_LABEL[t.type] + '</span>' +
-      (extTableOn(t) ? '' : '<span class="de-tag off">已关闭</span>') +
-      '<span class="de-meta">' + n + ' 行' + (tm ? ' · ' + tm : '') + '</span>' +
-      '<label class="de-enable de-enable-list" title="' + (extTableOn(t) ? '关闭此表（数据仍保留）' : '启用此表') + '"><span class="switch"><input type="checkbox" class="de-ext-toggle" data-id="' + t.id + '"' + (extTableOn(t) ? ' checked' : '') + ' aria-label="启用此表"><span class="slider"></span></span></label>' +
-      '<button class="de-btn small" data-ext-act="edit" data-id="' + t.id + '">编辑</button>' +
-      '<button class="de-btn small" data-ext-act="export" data-id="' + t.id + '" title="导出表文件">导出</button>' +
-      (t.type === 'birthday' ? '<button class="de-btn small" data-ext-act="export-table" data-id="' + t.id + '" title="导出为表格（Excel）">表格</button>' : '') +
-      '<button class="de-btn small danger" data-ext-act="unload" data-id="' + t.id + '" title="取消加载该表">卸载</button></div>';
+    h += '<div class="de-item' + (extTableOn(t) ? '' : ' off') + '">' +
+      '<div class="de-item-top"><div class="de-item-title">' +
+        '<span class="de-name" title="' + escapeHtml(t.name) + '">' + escapeHtml(t.name) + '</span>' +
+        '<span class="de-tag' + extTypeTagClass(t.type) + '">' + EXT_TYPE_LABEL[t.type] + '</span>' +
+        (extTableOn(t) ? '' : '<span class="de-tag off">已关闭</span>') +
+      '</div>' +
+      '<label class="de-enable de-enable-list" title="' + (extTableOn(t) ? '关闭此表（数据仍保留）' : '启用此表') + '"><span class="switch"><input type="checkbox" class="de-ext-toggle" data-id="' + t.id + '"' + (extTableOn(t) ? ' checked' : '') + ' aria-label="启用此表"><span class="slider"></span></span></label></div>' +
+      '<div class="de-item-bottom"><span class="de-meta">' + n + ' 行' + (tm ? ' · ' + tm : '') + '</span>' +
+        '<div class="de-item-actions">' +
+          '<button class="de-btn small" data-ext-act="edit" data-id="' + t.id + '">编辑</button>' +
+          '<button class="de-btn small" data-ext-act="rename" data-id="' + t.id + '" title="修改表名称，不会卸载或删除表数据">改名</button>' +
+          '<button class="de-btn small" data-ext-act="export" data-id="' + t.id + '" title="导出表文件">导出</button>' +
+          (t.type === 'birthday' ? '<button class="de-btn small" data-ext-act="export-table" data-id="' + t.id + '" title="导出为表格（Excel）">表格</button>' : '') +
+          '<button class="de-btn small danger" data-ext-act="unload" data-id="' + t.id + '" title="取消加载该表">卸载</button>' +
+        '</div></div></div>';
   }
-  return h + '</div>';
+  return h + '</div></div>';
 }
 /* ---------- 表格编辑 ---------- */
 function extFestRows(t) {
@@ -6592,6 +6644,26 @@ $('dataEditBody').addEventListener('click', function (e) {
   } else if (act === 'edit') {
     extEditingId = id;
     for (var j = 0; j < extState.tables.length; j++) if (extState.tables[j].id === id) { $('dataEditBody').innerHTML = extEditHtml(extState.tables[j]); extBind(); break; }
+  } else if (act === 'rename') {
+    var rt = null;
+    for (var rj = 0; rj < extState.tables.length; rj++) if (extState.tables[rj].id === id) { rt = extState.tables[rj]; break; }
+    if (!rt) return;
+    var oldNm = rt.name;
+    var nmR = prompt('修改表名称（不会卸载表，也不会删除表内数据）', oldNm);
+    if (nmR === null) return;
+    nmR = String(nmR).trim();
+    if (!nmR) { toast('表名称不能为空'); return; }
+    if (nmR === oldNm) return;
+    for (var rk = 0; rk < extState.tables.length; rk++) {
+      if (extState.tables[rk].id !== rt.id && extState.tables[rk].name === nmR) {
+        toast('已存在同名表「' + nmR + '」');
+        return;
+      }
+    }
+    rt.name = nmR;
+    extSave();
+    extRender(); extBind(); renderAll();
+    toast('已将「' + oldNm + '」改名为「' + nmR + '」');
   } else if (act === 'export') {
     for (var e2 = 0; e2 < extState.tables.length; e2++) if (extState.tables[e2].id === id) { extExport(extState.tables[e2]); break; }
     if (!id && extCurrentTable()) extExport(extCurrentTable());
@@ -6714,6 +6786,22 @@ $('dataEditBody').addEventListener('change', function (e) {
     }
   }
   if (extEditingId && $('extTable')) extScheduleSave();
+});
+/* 内置表：仅启用/关闭，不可卸载或修改 */
+$('dataEditBody').addEventListener('change', function (e) {
+  var b = e && e.target && e.target.closest ? e.target.closest('.de-builtin-toggle') : null;
+  if (!b) return;
+  var key = b.dataset.key;
+  if (key !== 'showCelebrity' && key !== 'showBirthday') return;
+  settings[key] = !!b.checked;
+  saveSettings();
+  syncSettingsUI();
+  renderAll();
+  extRender();
+  extBind();
+  toast(key === 'showCelebrity'
+    ? (b.checked ? '已启用「名人生日表」' : '已关闭「名人生日表」')
+    : (b.checked ? '已启用「二次元生日表」' : '已关闭「二次元生日表」'));
 });
 /* 外置表列表：单个表的启用开关 */
 $('dataEditBody').addEventListener('change', function (e) {
@@ -7822,6 +7910,19 @@ syncSettingsUI();
 updateTimeBadge();
 renderAll();
 
+/* 首屏绘制完成后再补齐全量历史事件，避免 4 MB 数据阻塞首屏；
+ * 若启动时要播主题扩散，则等扩散结束再载入，避免解析抢占动画帧。 */
+function scheduleHistoryLoad() {
+  loadHistoryData(function () {
+    historyDateKey = ''; /* 全量数据到达后重新定位到当天精选事件 */
+    renderHistory();
+  });
+}
+setTimeout(scheduleHistoryLoad, bootNeedsTransition ? 1500 : 600);
+
+/* 首屏绘制后再放开潮汐联网请求，先显示离线天文潮模型。 */
+setTimeout(function () { tideNetReady = true; renderTideCard(); }, 260);
+
 function startBootThemeTransition() {
   if (!bootNeedsTransition) { startupThemeLock = ''; return; }
   startupThemeLock = '';
@@ -7829,7 +7930,8 @@ function startBootThemeTransition() {
   playThemeSwitch(bootFocus.x, bootFocus.y, bootTargetKey, renderAll);
 }
 if (bootNeedsTransition) {
-  /* 等首屏真正绘制出来后再播扩散，避免快照拍到半成品页面。 */
+  /* 双 requestAnimationFrame 表示首屏已经真正绘制；不再等 window.load，
+   * 否则 4 MB 历史数据、字体和校时请求会把主题扩散拖到两三秒之后。 */
   var bootTransitionStarted = false;
   var startOnce = function () {
     if (bootTransitionStarted) return;
@@ -7837,14 +7939,24 @@ if (bootNeedsTransition) {
     setTimeout(startBootThemeTransition, 40);
   };
   if (document.readyState === 'complete') startOnce();
-  else window.addEventListener('load', startOnce, { once: true });
+  else {
+    var bootRaf = window.requestAnimationFrame || function (fn) { return setTimeout(fn, 16); };
+    bootRaf(function () {
+      bootRaf(function () { setTimeout(startOnce, 40); });
+    });
+  }
 }
 if (settings.customBgOn && settings.customBgDynamic && !THEMES['theme-dynamic']) {
   setTimeout(function () { refreshDynamicThemeFromImage(false); }, 0);
 }
-TimeSrc.detect().then(function () {
-  setTimeout(function () { maybeShowDailyReport(false); }, 620);
-});
+/* 校时请求放到首屏之后，避免 worldtimeapi 最长 4 秒的超时占用启动通道。 */
+function startTimeDetect() {
+  TimeSrc.detect().then(function () {
+    setTimeout(function () { maybeShowDailyReport(false); }, 620);
+  });
+}
+if (window.requestIdleCallback) window.requestIdleCallback(startTimeDetect, { timeout: 700 });
+else setTimeout(startTimeDetect, 260);
 /* 网络校时较慢时也保证日报能出现；日报内部会自行去重当天记录 */
 setTimeout(function () { maybeShowDailyReport(false); }, 1800);
 startEventNotices();
